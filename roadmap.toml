@@ -107,3 +107,17 @@ notes = "As a browser companion to oggm-3dviz. Ask; never imply endorsement. And
 done_when = [
   { id = "offered", text = "Andy has posted or sent the offer through a channel OGGM lists" },
 ]
+
+[item.melted-before]
+title = "Glaciers have melted before: what is true and what is different now"
+kind = "feature"
+phase = "reach"
+visibility = "public"
+shared_with = ["snowmelt-2040"]
+asked = "Andy, 2026-12-10: It would be great to be able to reference the history of glacier melting and kind of explain how it's a big deal versus historical phenomena."
+spec = "docs/research/glaciers-before.md"
+notes = "Answers the argument, not a person: grant the true premise (past retreats, Holocene glaciers smaller than today, Mendenhall's emerging forest), then show cause, synchrony, speed, recovery time and stakes. Numbers from primary papers only before they go on a page."
+done_when = [
+  { id = "sourced", text = "Every figure in the note is checked against its primary paper, and the Mendenhall stump ages against the published dating" },
+  { id = "on-page", text = "The viewer has a short 'Glaciers have melted before' panel, with a dated past-retreat fact where one exists for that glacier and the global comparison for all of them" },
+]
