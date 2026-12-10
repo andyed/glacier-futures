@@ -147,6 +147,10 @@ def main():
     index_path = os.path.join(ROOT, 'web', 'glaciers', 'index.json')
     index = read_json(index_path) if os.path.exists(index_path) else []
     index = [g for g in index if g['slug'] != a.slug] + [{'slug': a.slug, 'name': meta['name'], 'rgi': a.rgi}]
+    # A new bake invalidates any earlier check of this glacier.
+    stale = os.path.join(dest, 'check.json')
+    if os.path.exists(stale):
+        os.remove(stale)
     write_json(sorted(index, key=lambda g: g['name']), index_path)
     size = sum(os.path.getsize(os.path.join(dest, f)) for f in os.listdir(dest)) / 1e6
     print(f'wrote web/glaciers/{a.slug}: {meta["nx"]} x {meta["ny"]} cells at {meta["dxM"]:.0f} m, {size:.1f} MB')

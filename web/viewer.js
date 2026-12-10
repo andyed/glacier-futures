@@ -102,6 +102,8 @@ async function main() {
     pick.hidden = false;
   }
   const b = await loadBundle(`glaciers/${slug}`);
+  // check.py's comparison with OGGM's published runs; a glacier without one says so.
+  const check = !index.find((g) => g.slug === slug)?.checked ? null : await fetch(`glaciers/${slug}/check.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const { meta } = b, [y0, y1] = meta.years, n = meta.nx * meta.ny;
   document.title = `${meta.name}: projected ice to ${y1}`;
   $('.gf-name').textContent = meta.name;
@@ -155,7 +157,7 @@ async function main() {
   let year = Math.min(y1, Math.max(y0, +params.get('y') || y0));
   const thick = new Float32Array(n), surf = g.getAttribute('surf');
   const yearIn = $('.gf-year input'), yearOut = $('.gf-year output'), playBtn = $('.gf-play');
-  const exagIn = $('.gf-exag input'), exagOut = $('.gf-exag output'), left = $('.gf-left');
+  const exagIn = $('.gf-exag input'), exagOut = $('.gf-exag output'), left = $('.gf-left'), checkLine = $('.gf-check');
   yearIn.min = y0; yearIn.max = y1;
   $('.gf-ssp').innerHTML = meta.scenarios.map((s, k) => `<button type="button" data-k="${k}" title="${s.name}">${s.label}<small>${s.name}</small></button>`).join('');
   const sspBtns = [...document.querySelectorAll('.gf-ssp button')];
@@ -170,6 +172,9 @@ async function main() {
     const s = meta.scenarios[scenario], v = s.volumeLeft, yi = Math.round(year) - y0;
     yearOut.textContent = yearIn.value = String(Math.round(year));
     sspBtns.forEach((btn, k) => btn.setAttribute('aria-pressed', String(k === scenario)));
+    const c = check?.rows.find((r) => r.ssp === s.id && r.year === 2100);
+    checkLine.innerHTML = !check ? 'Not yet checked against OGGM\'s published projection.'
+      : c ? `Checked against <a href="https://doi.org/${check.doi}">OGGM's published projection</a>: ${s.name} in 2100, published ${pct(c.published.median)}, here ${pct(c.ours.median)}. Largest difference over 2040, 2070 and 2100 in all three scenarios: ${check.worstPoints.toFixed(1)} points.` : '';
     left.innerHTML = `<b>${pct(v.median[yi])}</b> of the glacier's ${y0} ice left in ${Math.round(year)} · ${s.name}, median of ${s.models} climate models (range ${pct(v.min[yi])}–${pct(v.max[yi])}) · projection`;
     dirty = true;
   };
