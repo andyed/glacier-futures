@@ -1,0 +1,109 @@
+# glacier-futures plan, roadmaip schema 1 (~/Documents/dev/roadmaip/docs/SPEC.md).
+# This file is published with the repository: every line here is public.
+# Strategy and reasons: docs/strategy.md. No item is placed in a release until Andy names one.
+
+schema = 1
+
+[roadmap]
+id = "glacier-futures"
+title = "glacier-futures"
+covers = "OGGM glacier projections to 2100, baked, checked against the published runs, and shown in a browser"
+open_source = true
+current_phase = "publish"
+
+[[roadmap.reference]]
+kind = "strategy"
+title = "glacier-futures beside Icemelt: roles, phases, risks"
+ref = "docs/strategy.md"
+
+[[phase]]
+id = "publish"
+title = "Publish"
+goal = "Mendenhall in a public repository and on a public page, with its check result shown."
+
+[[phase]]
+id = "reach"
+title = "Reach"
+goal = "Glaciers people know, clips and embeds that carry the citations with them."
+
+[[phase]]
+id = "grow"
+title = "Grow"
+goal = "Anyone can add a glacier, and every addition passes the same check."
+
+[item.publish]
+title = "Public repository and page for Mendenhall"
+kind = "feature"
+phase = "publish"
+visibility = "public"
+asked = "Andy, 2026-12-10: ok, lets make an open source project that references the rest and does this. Then: MIT fine, plan this out as an accompaniment to the ice melt game and strategize"
+spec = "docs/strategy.md"
+notes = "The viewer, pipeline, check and Mendenhall bundle exist locally (0c03f80). Name and account are Andy's call; pushes stay outside 10am-3pm PT on weekdays."
+done_when = [
+  { id = "repo", text = "The repository is public under the name Andy chose, with README, MIT licence and a CITATION.cff" },
+  { id = "page", text = "GitHub Pages serves the viewer and Mendenhall loads on a phone over https" },
+  { id = "check-shown", text = "The page shows the comparison with OGGM's published projection (scenario, year, published vs this bake)" },
+]
+
+[item.famous-glaciers]
+title = "About ten glaciers people already know, each checked"
+kind = "feature"
+phase = "reach"
+visibility = "public"
+depends_on = ["publish"]
+notes = "Candidates: Mendenhall, Aletsch, Rhone, Mer de Glace, Pasterze, Athabasca, Grinnell, Franz Josef, Perito Moreno, one tropical. A glacier is added only if check.py finds its published runs and passes."
+done_when = [
+  { id = "baked", text = "Each listed glacier has a bundle whose check.py run passes at its default tolerance" },
+  { id = "gallery", text = "A gallery page lists them with each one's 2100 median under the three scenarios" },
+]
+
+[item.clips]
+title = "One command makes a glacier's vertical melt clip"
+kind = "feature"
+phase = "reach"
+visibility = "public"
+notes = "Port of Icemelt's scripts/playtest/melt-clip.sh. Output goes to output/ (gitignored); the generator is committed, the media never is."
+done_when = [
+  { id = "any-glacier", text = "One command renders a 1080x1920 clip for any baked glacier: Low and High, the whole glacier's share, the projection label, 8:1 text" },
+]
+
+[item.embed]
+title = "Embeddable page for newsrooms and course pages"
+kind = "feature"
+phase = "reach"
+visibility = "public"
+done_when = [
+  { id = "iframe", text = "embed.html works in an iframe at 360 px wide with the credits in a compact footer and a link to the full page" },
+]
+
+[item.icemelt-adapter]
+title = "Icemelt reads its melt years from glacier-futures"
+kind = "feature"
+phase = "reach"
+visibility = "public"
+shared_with = ["snowmelt-2040"]
+notes = "One pipeline instead of two copies. glacier-futures owns the OGGM runs and the bundle format; the game keeps a thin adapter onto its own terrain."
+done_when = [
+  { id = "format-stable", text = "The bundle format is documented with a version field the adapter can check" },
+]
+
+[item.request-glacier]
+title = "Request a glacier: an issue runs the pipeline and opens a checked pull request"
+kind = "feature"
+phase = "grow"
+visibility = "public"
+depends_on = ["famous-glaciers"]
+done_when = [
+  { id = "action", text = "An issue template takes an RGI id; a GitHub Action runs run.py, bake.py and check.py and opens a pull request only when the check passes" },
+]
+
+[item.tell-oggm]
+title = "Offer it to the OGGM community"
+kind = "task"
+phase = "grow"
+visibility = "public"
+depends_on = ["famous-glaciers"]
+notes = "As a browser companion to oggm-3dviz. Ask; never imply endorsement. Andy decides whether and when."
+done_when = [
+  { id = "offered", text = "Andy has posted or sent the offer through a channel OGGM lists" },
+]
