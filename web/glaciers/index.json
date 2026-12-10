@@ -1,7 +1,26 @@
 [
  {
+  "slug": "aletsch",
+  "name": "Great Aletsch Glacier",
+  "rgi": "RGI60-11.01450",
+  "checked": true
+ },
+ {
   "slug": "mendenhall",
   "name": "Mendenhall Glacier",
-  "rgi": "RGI60-01.00709"
+  "rgi": "RGI60-01.00709",
+  "checked": true
+ },
+ {
+  "slug": "mer-de-glace",
+  "name": "Mer de Glace",
+  "rgi": "RGI60-11.03643",
+  "checked": true
+ },
+ {
+  "slug": "rhone",
+  "name": "Rh\u00f4ne Glacier",
+  "rgi": "RGI60-11.01238",
+  "checked": true
  }
 ]

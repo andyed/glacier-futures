@@ -1,0 +1,136 @@
+{
+ "source": "OGGM standard projections v1.1, OGGM 1.6.3, release 2025.6",
+ "doi": "10.5281/zenodo.8286064",
+ "models": 13,
+ "worstPoints": 0.33,
+ "tolerancePoints": 3.0,
+ "passed": true,
+ "rows": [
+  {
+   "ssp": "ssp126",
+   "year": 2040,
+   "published": {
+    "median": 0.7321,
+    "min": 0.6056,
+    "max": 0.8573
+   },
+   "ours": {
+    "median": 0.7288,
+    "min": 0.6063,
+    "max": 0.8542
+   }
+  },
+  {
+   "ssp": "ssp126",
+   "year": 2070,
+   "published": {
+    "median": 0.5446,
+    "min": 0.4025,
+    "max": 0.8708
+   },
+   "ours": {
+    "median": 0.5432,
+    "min": 0.4022,
+    "max": 0.8708
+   }
+  },
+  {
+   "ssp": "ssp126",
+   "year": 2100,
+   "published": {
+    "median": 0.5875,
+    "min": 0.3804,
+    "max": 0.7809
+   },
+   "ours": {
+    "median": 0.5861,
+    "min": 0.3806,
+    "max": 0.7807
+   }
+  },
+  {
+   "ssp": "ssp245",
+   "year": 2040,
+   "published": {
+    "median": 0.65,
+    "min": 0.5525,
+    "max": 0.8406
+   },
+   "ours": {
+    "median": 0.6507,
+    "min": 0.5535,
+    "max": 0.8367
+   }
+  },
+  {
+   "ssp": "ssp245",
+   "year": 2070,
+   "published": {
+    "median": 0.3966,
+    "min": 0.2406,
+    "max": 0.7422
+   },
+   "ours": {
+    "median": 0.3959,
+    "min": 0.2413,
+    "max": 0.7421
+   }
+  },
+  {
+   "ssp": "ssp245",
+   "year": 2100,
+   "published": {
+    "median": 0.2677,
+    "min": 0.1371,
+    "max": 0.5765
+   },
+   "ours": {
+    "median": 0.2687,
+    "min": 0.1386,
+    "max": 0.5758
+   }
+  },
+  {
+   "ssp": "ssp585",
+   "year": 2040,
+   "published": {
+    "median": 0.6864,
+    "min": 0.496,
+    "max": 1.0447
+   },
+   "ours": {
+    "median": 0.6843,
+    "min": 0.4974,
+    "max": 1.0419
+   }
+  },
+  {
+   "ssp": "ssp585",
+   "year": 2070,
+   "published": {
+    "median": 0.2251,
+    "min": 0.1073,
+    "max": 0.5802
+   },
+   "ours": {
+    "median": 0.2262,
+    "min": 0.1092,
+    "max": 0.5807
+   }
+  },
+  {
+   "ssp": "ssp585",
+   "year": 2100,
+   "published": {
+    "median": 0.0004,
+    "min": 0.0,
+    "max": 0.2202
+   },
+   "ours": {
+    "median": 0.0011,
+    "min": 0.0,
+    "max": 0.2212
+   }
+  }
+ ]
+}
