@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "glacier-futures", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve.mjs", "8417"], "port": 8417 }
+  ]
+}

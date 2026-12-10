@@ -1,0 +1,7 @@
+# Downloads, OGGM working directories and model runs: rebuilt by the pipeline.
+/data/
+/output/
+__pycache__/
+.venv/
+node_modules/
+.DS_Store

@@ -1,0 +1,20 @@
+[project]
+name = "glacier-futures"
+version = "0.1.0"
+description = "Bake OGGM glacier projections into a browser-only 3D viewer: year slider, play, low / middle / high scenarios."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "oggm==1.6.3",
+  "salem", "xarray", "netcdf4", "h5netcdf", "h5py", "cftime",
+  "scipy", "pandas", "geopandas", "shapely", "rasterio", "pyproj",
+  "matplotlib", "tables",
+  "fsspec", "aiohttp", "requests", "numpy",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
