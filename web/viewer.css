@@ -36,6 +36,8 @@ a { color: var(--link); }
 .gf-ssp button:last-child { border-radius: 0 8px 8px 0; }
 .gf-ssp button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 .gf-left { margin: 0; flex: 1 1 100%; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gf-caveat { margin: 0; flex: 1 1 100%; color: var(--text); font-size: 14px; border-left: 3px solid var(--accent); padding-left: 8px; }
+.gf-caveat[hidden] { display: none; }
 .gf-check { margin: 0; flex: 1 1 100%; color: var(--muted); font-size: 13px; }
 .gf-check a { color: var(--link); }
 .gf-left b { color: var(--text); font-size: 17px; }
@@ -65,4 +67,5 @@ a { color: var(--link); }
 .gf-card-ssp span { flex: 1; }
 .gf-card-ssp small { color: var(--muted); }
 .gf-card .gf-card-check { margin: 10px 0 0; }
+.gf-card .gf-card-note { margin: 6px 0 0; color: var(--muted); }
 .gf-all { color: var(--link); margin-left: auto; }

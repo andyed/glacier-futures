@@ -1,76 +1,99 @@
 # glacier-futures
 
-A glacier's projected ice to 2100 in 3D, in the browser: a year slider, play, and a Low / Middle / High emissions switch (SSP1-2.6, SSP2-4.5, SSP5-8.5). The ice comes from the [OGGM](https://oggm.org) glacier model run with 13 CMIP6 climate models, spread onto a map with OGGM's `distribute_2d`, and baked into small static files. The viewer is one HTML page and one module: no server code, no build step.
+**How much of a glacier you know will be left in 2100, and how much that depends on emissions.**
 
-This project does no glacier modelling of its own. OGGM does that. What it adds is the path from OGGM's runs to an interactive page anyone can open, with the citations built in, and a check that the result matches OGGM's published projection for the same glacier.
+<!-- GIF -->
 
-## Mendenhall Glacier, checked against OGGM's published projection
+glacier-futures draws the OGGM glacier model's projections in 3D in a web browser. Pick a glacier, drag the year from 2020 to 2100, and switch between low, middle and high emissions. Before a glacier ships, its whole-glacier volume is checked against OGGM's own published projection. The viewer is one static page: no server, no build step.
 
-The included example is Mendenhall Glacier, Alaska (RGI60-01.00709). `pipeline/check.py` compares its whole-glacier volume with OGGM's published per-glacier runs for the same 13 models (OGGM standard projections v1.1, OGGM 1.6.3):
+It is for anyone who would rather see a projection than read a table of one: a class, a newsroom, a visitor centre.
 
-| Share of the 2020 ice left in 2100 | Published | This bake |
-|---|---|---|
-| Low (SSP1-2.6) | 34% (21–46) | 33% (21–46) |
-| Middle (SSP2-4.5) | 20% (12–36) | 21% (12–35) |
-| High (SSP5-8.5) | 12% (3–23) | 13% (3–24) |
+## Nine glaciers in 2100
 
-Medians of the 13 models, ranges in brackets. 2040 and 2070 agree as closely; the largest median difference is 0.3 points.
+Share of each glacier's modelled 2020 ice left in 2100: the median of 13 climate models, with the range across them in brackets.
 
-## Make one for another glacier
+| Glacier | Where | Low emissions (SSP1-2.6) | Middle (SSP2-4.5) | High (SSP5-8.5) |
+|---|---|---|---|---|
+| Athabasca | Columbia Icefield, Alberta | 43% (21–80) | 22% (10–62) | 2% (0–39) |
+| Franz Josef | Southern Alps, New Zealand | 78% (40–97) | 36% (15–58) | 2% (0–19) |
+| Great Aletsch | Bernese Alps, Switzerland | 35% (24–59) | 13% (8–38) | 0% (0–16) |
+| Grinnell | Glacier National Park, Montana | 0% (0–34) | 0% (0–1) | 0% (0–0) |
+| Mendenhall | Juneau Icefield, Alaska | 33% (21–46) | 21% (12–35) | 13% (3–24) |
+| Mer de Glace | Mont Blanc massif, France | 59% (38–78) | 27% (14–58) | 0% (0–22) |
+| Pasterze | Hohe Tauern, Austria | 14% (5–49) | 2% (1–19) | 0% (0–1) |
+| Perito Moreno | Southern Patagonian Ice Field, Argentina | 91% (78–107)* | 90% (68–99)* | 74% (52–88)* |
+| Rhône | Urner Alps, Switzerland | 20% (11–37) | 6% (3–23) | 1% (0–8) |
 
-Any glacier in RGI 6.0 that OGGM covers works. You need [uv](https://docs.astral.sh/uv/) and Node 20 or later.
+\* Perito Moreno's front is set by calving into Lago Argentino, which the model leaves out. Its numbers are the surface-melt balance alone, not a forecast of where its front will be.
+
+Every glacier's volume is within 2 points of OGGM's published projection at 2040, 2070 and 2100 in all three scenarios.
+
+## What the model leaves out
+
+OGGM is built to run every glacier on Earth with one setup, and this project uses that setup unchanged: the one behind OGGM's published global projections ([Zekollari et al. 2024](https://doi.org/10.5194/tc-18-5045-2024)). Running every glacier the same way means simplifying how each one melts and moves:
+
+- **Melt comes from temperature alone.** A monthly temperature-index model turns air temperature and precipitation into melt and snowfall. It has no energy balance, and it does not tell fresh snow, old firn, bare ice and debris apart.
+- **No calving.** Glaciers that end in a lake or the sea are run as if they ended on land. Mendenhall calves into Mendenhall Lake; Perito Moreno is shaped by calving.
+- **Ice flows along one line.** OGGM moves ice down a single flowline of elevation bands, with the shallow-ice approximation. That suits long valley glaciers better than small cirque glaciers such as Grinnell.
+- **The map is drawn afterwards.** OGGM's `distribute_2d` melts each elevation band onto the map, taking the thinnest ice in the band first, then smooths the result. It is a picture consistent with the modelled volume, not a 2D simulation of ice flow, and the map and the percentage can differ by a few points. The map cannot show a glacier growing past its outline.
+- **The bed is estimated and fixed.** The rock under the ice is OGGM's estimate from surface slope and mass balance. Lakes that open as the ice leaves are not drawn.
+- **2020 is modelled too.** Each run starts from the glacier's inventory outline and is spun up to the present: 1966 for Grinnell, 1978 for Franz Josef, 2000–2005 for the rest.
+- **The ice on the map is a median per cell** across the 13 models, not any one model's run.
+
+For a glacier in full 2D ice flow, see [IGM](https://github.com/instructed-glacier-model/igm).
+
+## Add a glacier
+
+Any glacier in the Randolph Glacier Inventory 6.0 that OGGM covers will run. The results are most trustworthy for land-terminating valley glaciers that are shrinking. You need [uv](https://docs.astral.sh/uv/) and Node 20 or later.
 
 ```bash
 uv run python -I pipeline/run.py RGI60-11.01450                     # OGGM runs: 13 models x 3 scenarios
 uv run python -I pipeline/bake.py RGI60-11.01450 aletsch --region "Bernese Alps, Switzerland"
-uv run python -I pipeline/check.py aletsch                         # exits 1 if it drifts from the published runs
+uv run python -I pipeline/check.py aletsch                         # exits 1 if the volume drifts from the published runs
 npm run serve                                                       # http://127.0.0.1:8417/?g=aletsch
 ```
 
-- `run.py` downloads OGGM's prepared glacier directory, cuts each climate model's monthly temperature and precipitation at the glacier out of OGGM's hosted CMIP6 files (byte ranges, about 100 KB per file instead of 600 MB), bias-corrects them to W5E5 over 2000–2019, runs OGGM from its historical dynamic spinup to 2100, and distributes each run onto the map. About 30 seconds per run on a laptop; downloads and runs go to `data/` (ignored by git).
-- `bake.py` writes `web/glaciers/<slug>/` and adds the glacier to `web/glaciers/index.json`. Mendenhall's bundle is 1.9 MB.
-- `check.py` reads only the volume variable of OGGM's published runs over HTTP.
+- `run.py` fetches OGGM's prepared glacier directory, cuts each climate model's monthly temperature and precipitation at the glacier from OGGM's hosted CMIP6 files (byte ranges, about 100 KB a file instead of 600 MB), bias-corrects them to W5E5 over 2000–2019, runs OGGM from its dynamic spinup to 2100, and distributes each run onto the map. About 30 seconds a run on a laptop. Downloads and runs go to `data/`, which git ignores.
+- `bake.py` writes `web/glaciers/<slug>/` and adds the glacier to `web/glaciers/index.json`.
+- `check.py` compares the whole-glacier volume with OGGM's published per-glacier runs, reading only their volume variable over HTTP. A glacier ships only if it passes. Kilimanjaro's Northern Ice Field did not (7.8 points apart in 2040), so it is not here.
+- A glacier that needs a caveat of its own gets one line in `web/glaciers/notes.json`, shown on its page and its gallery card.
 
-The settings follow OGGM's standard projections. One matters more than it looks: OGGM's `process_cmip_data` bias-corrects over 1961–1990 unless told otherwise, and with that default Mendenhall kept about 9 points less ice in 2100 under the low scenario than the published runs.
+One setting matters more than it looks: OGGM's `process_cmip_data` bias-corrects over 1961–1990 unless told otherwise. With that default, Mendenhall kept about 9 points less ice in 2100 under low emissions than the published runs.
 
-## Bundle format
+<details>
+<summary>Bundle format and URL parameters</summary>
 
 `web/glaciers/<slug>/`:
 
 - `meta.json`: grid (`nx`, `ny`, `dxM`, origin, proj4), `years`, keyframe `step`, `iceMaxM`, scenarios with the whole glacier's volume left per year (median, min, max over the models), the model list, OGGM version, bias-correction period, credits.
-- `bed.i16`: Int16 metres, row 0 north. The terrain in OGGM's glacier directory (Copernicus GLO-90 for Mendenhall; OGGM picks the source per region) minus OGGM's inverted ice thickness. Fixed over time.
+- `bed.i16`: Int16 metres, row 0 north. The terrain in OGGM's glacier directory (Copernicus GLO-90 for most glaciers) minus OGGM's inverted ice thickness. Fixed over time.
 - `ice.u8`: Uint8 `[scenario][keyframe][row][col]`, thickness = (v / 255)² × `iceMaxM`. Per cell, the median over the models of the distributed thickness. The viewer interpolates between keyframes.
+- `check.json`: the comparison with the published runs.
 
 URL parameters: `?g=<slug>&s=<ssp126|ssp245|ssp585>&y=<year>&x=<height exaggeration>`. `window.glacierFutures` exposes `setYear` and `setScenario` for scripted captures.
 
-## What it is and is not
-
-- A projection, not an observation, and labelled as one on the page.
-- OGGM models a glacier along elevation-band flowlines; `distribute_2d` spreads that back onto the map by elevation and distance from the terminus. The map is a plausible picture of where the ice goes, not a 2D ice-flow simulation. For that, see IGM below.
-- The ice drawn per cell is the median over the models, cell by cell. It is not any single model's run.
-- The bed does not change, and lakes that open as the ice retreats are not drawn.
-- Resolution is OGGM's map grid: 156 m for Mendenhall, coarser for large glaciers.
+</details>
 
 ## Credits and what to cite
 
-If you use the output, cite what it is built on (the page lists these too):
+If you use the output, cite what it is built on. Each glacier's page lists these too.
 
 - OGGM: Maussion et al. 2019, *Geoscientific Model Development* 12, 909–931, [doi:10.5194/gmd-12-909-2019](https://doi.org/10.5194/gmd-12-909-2019), and the OGGM version.
-- OGGM standard projections v1.1 (Schuster, Schmitt, Vlug & Maussion 2026), whose setup this follows and which `check.py` compares against: [doi:10.5281/zenodo.8286064](https://doi.org/10.5281/zenodo.8286064) (the record for all versions; the v1.1 DOI given in OGGM's README, zenodo.8286066, did not resolve on 2026-12-10).
+- OGGM standard projections v1.1 (Schuster, Schmitt, Vlug & Maussion 2026), whose setup this follows and which `check.py` compares against: [doi:10.5281/zenodo.8286064](https://doi.org/10.5281/zenodo.8286064). This is the record for all versions; the v1.1 DOI in OGGM's README, zenodo.8286066, did not resolve on 2026-12-10.
+- Zekollari et al. 2024, Twenty-first century global glacier evolution under CMIP6 scenarios and the role of glacier-specific observations, *The Cryosphere* 18, 5045–5066, [doi:10.5194/tc-18-5045-2024](https://doi.org/10.5194/tc-18-5045-2024).
 - CMIP6: Eyring et al. 2016, [doi:10.5194/gmd-9-1937-2016](https://doi.org/10.5194/gmd-9-1937-2016).
 - W5E5 v2.0: Lange et al. 2021, [doi:10.48364/ISIMIP.342217](https://doi.org/10.48364/ISIMIP.342217).
 - Randolph Glacier Inventory 6.0: RGI Consortium 2017, [doi:10.7265/N5-RGI-60](https://doi.org/10.7265/N5-RGI-60).
-- Global CMIP6 glacier projections with OGGM and other models: Zekollari et al. 2024, *The Cryosphere* 18, 5045–5066, [doi:10.5194/tc-18-5045-2024](https://doi.org/10.5194/tc-18-5045-2024).
-- Terrain, where it is Copernicus DEM GLO-90 (as for Mendenhall): produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
+- Terrain, where it is Copernicus DEM GLO-90: produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
 
 ## Related open-source projects
 
 - [OGGM](https://github.com/OGGM/oggm) (BSD-3-Clause): the glacier model all of this runs on.
-- [oggm-3dviz](https://github.com/OGGM/oggm-3dviz) and [glacier3dviz](https://github.com/OGGM/glacier3dviz) (BSD-3-Clause): OGGM's own 3D visualisation in Python (PyVista), for images and videos from notebooks. glacier-futures is the browser counterpart: interactive, no Python needed to view.
+- [oggm-3dviz](https://github.com/OGGM/oggm-3dviz) and [glacier3dviz](https://github.com/OGGM/glacier3dviz) (BSD-3-Clause): OGGM's own 3D views in Python (PyVista), for images and videos from notebooks. glacier-futures is the browser counterpart.
 - [OGGM-Edu](https://github.com/OGGM/oggm-edu) (BSD-3-Clause): teaching material and interactive glacier apps.
 - [OGGM standard projections](https://github.com/OGGM/oggm-standard-projections-csv-files): the published per-glacier runs `check.py` compares against.
 - [PyGEM](https://github.com/PyGEM-Community/PyGEM) (MIT): another global glacier evolution model.
-- [IGM, the Instructed Glacier Model](https://github.com/instructed-glacier-model/igm) (GPL-3.0): 3D ice flow on the GPU, for glacier change in full 2D.
+- [IGM, the Instructed Glacier Model](https://github.com/instructed-glacier-model/igm) (GPL-3.0): 3D ice flow on the GPU.
 - [GlacierDashboard](https://github.com/FAU-glacier-systems/GlacierDashboard) (FAU): an interactive 3D dashboard of Alpine glaciers to 2100, served by Python (Dash).
 
 ## Licence

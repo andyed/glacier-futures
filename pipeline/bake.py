@@ -40,8 +40,8 @@ CREDITS = [
     {'text': 'Projection setup as in the OGGM standard projections v1.1 for OGGM 1.6.3 (Schuster, Schmitt, Vlug & '
              'Maussion 2026): CMIP6 bias-corrected to W5E5 over 2000-2019, dynamic spinup, per-glacier calibration',
      'doi': '10.5281/zenodo.8286064'},
-    {'text': 'Global glacier projections under CMIP6 with OGGM and other models (Zekollari et al. 2024, The Cryosphere 18, '
-             '5045-5066)', 'doi': '10.5194/tc-18-5045-2024'},
+    {'text': 'Twenty-first century global glacier evolution under CMIP6 scenarios and the role of glacier-specific '
+             'observations (Zekollari et al. 2024, The Cryosphere 18, 5045-5066)', 'doi': '10.5194/tc-18-5045-2024'},
     {'text': 'Climate models: CMIP6 (Eyring et al. 2016), r1i1p1f1, via OGGM\'s hosted files',
      'doi': '10.5194/gmd-9-1937-2016'},
     {'text': 'Baseline climate: W5E5 v2.0 (Lange et al. 2021)', 'doi': '10.48364/ISIMIP.342217'},

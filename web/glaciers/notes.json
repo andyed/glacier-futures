@@ -1,0 +1,6 @@
+{
+ "mendenhall": "Mendenhall ends in a lake and calves into it. OGGM does not model calving, so it treats this front as if it ended on land.",
+ "perito-moreno": "Perito Moreno's front is set by calving into Lago Argentino, which OGGM does not model. These numbers are its surface-melt balance alone, not a forecast of its front.",
+ "grinnell": "A small cirque glacier, mapped in 1966. A single flowline fits a cirque poorly, so read this one loosely.",
+ "franz-josef": "The run starts from the glacier's 1978 outline."
+}

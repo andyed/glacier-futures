@@ -101,15 +101,20 @@ async function main() {
     sel.addEventListener('change', () => { params.set('g', sel.value); params.delete('y'); location.search = params; });
     pick.hidden = false;
   }
-  const b = await loadBundle(`glaciers/${slug}`);
+  const [b, notes] = await Promise.all([loadBundle(`glaciers/${slug}`), fetch('glaciers/notes.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
   // check.py's comparison with OGGM's published runs; a glacier without one says so.
   const check = !index.find((g) => g.slug === slug)?.checked ? null : await fetch(`glaciers/${slug}/check.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const { meta } = b, [y0, y1] = meta.years, n = meta.nx * meta.ny;
   document.title = `${meta.name}: projected ice to ${y1}`;
   $('.gf-name').textContent = meta.name;
   $('.gf-sub').textContent = [meta.region, `Projected ice, ${y0} to ${y1}`].filter(Boolean).join(' · ');
-  $('.gf-note').textContent = `A projection, not an observation: the median of ${meta.models.length} CMIP6 climate models run through the OGGM glacier model (${meta.rgi}). `
-    + `The bed is fixed; lakes that open as the ice leaves are not drawn. Heights are exaggerated by the factor shown.`;
+  // What the model leaves out (Zekollari et al. 2024, sections 4.2.1-4.2.2; OGGM's distribute_2d docstring),
+  // A glacier's own caveat (web/glaciers/notes.json) sits beside the percentage it qualifies.
+  const note = notes?.[slug];
+  $('.gf-note').textContent = `A projection: the median of ${meta.models.length} climate models run through the OGGM glacier model (${meta.rgi}). `
+    + `OGGM works out melt from temperature alone and leaves out calving and debris. The map spreads its result over the glacier; `
+    + `the bed stays fixed and new lakes are not drawn. Heights are exaggerated by the factor shown.`;
+  const caveat = $('.gf-caveat'); caveat.textContent = note ?? ''; caveat.hidden = !note;
   $('.gf-credits ul').innerHTML = meta.credits.map((c) => `<li>${c.text.replace(/\.$/, '')}${c.doi ? `, <a href="https://doi.org/${c.doi}">doi:${c.doi}</a>` : ''}.</li>`).join('');
 
   // Scene.
@@ -173,9 +178,9 @@ async function main() {
     yearOut.textContent = yearIn.value = String(Math.round(year));
     sspBtns.forEach((btn, k) => btn.setAttribute('aria-pressed', String(k === scenario)));
     const c = check?.rows.find((r) => r.ssp === s.id && r.year === 2100);
-    checkLine.innerHTML = !check ? 'Not yet checked against OGGM\'s published projection.'
-      : c ? `Checked against <a href="https://doi.org/${check.doi}">OGGM's published projection</a>: ${s.name} in 2100, published ${pct(c.published.median)}, here ${pct(c.ours.median)}. Largest difference over 2040, 2070 and 2100 in all three scenarios: ${check.worstPoints.toFixed(1)} points.` : '';
-    left.innerHTML = `<b>${pct(v.median[yi])}</b> of the glacier's ${y0} ice left in ${Math.round(year)} · ${s.name}, median of ${s.models} climate models (range ${pct(v.min[yi])}–${pct(v.max[yi])}) · projection`;
+    checkLine.innerHTML = !check ? 'Volume not yet checked against OGGM\'s published projection.'
+      : c ? `Volume checked against <a href="https://doi.org/${check.doi}">OGGM's published projection</a>: ${s.name} in 2100, published ${pct(c.published.median)}, here ${pct(c.ours.median)}. Largest gap across 2040, 2070 and 2100, all scenarios: ${check.worstPoints.toFixed(1)} points.` : '';
+    left.innerHTML = `<b>${pct(v.median[yi])}</b> of the glacier's modelled ${y0} ice left in ${Math.round(year)} · ${s.name}, median of ${s.models} climate models (range ${pct(v.min[yi])}–${pct(v.max[yi])}) · projection`;
     dirty = true;
   };
   let playing = false, last = 0;
