@@ -38,7 +38,7 @@ phase = "publish"
 visibility = "public"
 asked = "Andy, 2026-12-10: ok, lets make an open source project that references the rest and does this. Then: MIT fine, plan this out as an accompaniment to the ice melt game and strategize"
 spec = "docs/strategy.md"
-notes = "The viewer, pipeline, check and Mendenhall bundle exist locally (0c03f80). Name and account are Andy's call; pushes stay outside 10am-3pm PT on weekdays."
+notes = "The viewer, pipeline, check and Mendenhall bundle exist (0c03f80). Andy, 2026-12-10: push it to github, private repo until i review. So it is private at andyed/glacier-futures; making it public is his call after review. Pushes stay outside 10am-3pm PT on weekdays."
 done_when = [
   { id = "repo", text = "The repository is public under the name Andy chose, with README, MIT licence and a CITATION.cff" },
   { id = "page", text = "GitHub Pages serves the viewer and Mendenhall loads on a phone over https" },
@@ -51,7 +51,7 @@ kind = "feature"
 phase = "reach"
 visibility = "public"
 depends_on = ["publish"]
-notes = "Candidates: Mendenhall, Aletsch, Rhone, Mer de Glace, Pasterze, Athabasca, Grinnell, Franz Josef, Perito Moreno, one tropical. A glacier is added only if check.py finds its published runs and passes."
+notes = "Candidates: Mendenhall, Aletsch, Rhone, Mer de Glace, Pasterze, Athabasca, Grinnell, Franz Josef, Perito Moreno, one tropical. A glacier is added only if check.py finds its published runs and passes. 2026-12-10: nine baked and passing (cfa372f, 59d4ccd, 0c03f80). Kilimanjaro Northern Ice Field (RGI60-16.01655) failed at 7.8 points, so the tropical slot is still open."
 done_when = [
   { id = "baked", text = "Each listed glacier has a bundle whose check.py run passes at its default tolerance" },
   { id = "gallery", text = "A gallery page lists them with each one's 2100 median under the three scenarios" },
