@@ -1,8 +1,26 @@
 [
  {
+  "slug": "athabasca",
+  "name": "Athabasca Glacier",
+  "rgi": "RGI60-02.12441",
+  "checked": true
+ },
+ {
+  "slug": "franz-josef",
+  "name": "Franz Josef Glacier",
+  "rgi": "RGI60-18.02397",
+  "checked": true
+ },
+ {
   "slug": "aletsch",
   "name": "Great Aletsch Glacier",
   "rgi": "RGI60-11.01450",
+  "checked": true
+ },
+ {
+  "slug": "grinnell",
+  "name": "Grinnell Glacier",
+  "rgi": "RGI60-02.16808",
   "checked": true
  },
  {
@@ -15,6 +33,18 @@
   "slug": "mer-de-glace",
   "name": "Mer de Glace",
   "rgi": "RGI60-11.03643",
+  "checked": true
+ },
+ {
+  "slug": "pasterze",
+  "name": "Pasterze",
+  "rgi": "RGI60-11.00106",
+  "checked": true
+ },
+ {
+  "slug": "perito-moreno",
+  "name": "Perito Moreno Glacier",
+  "rgi": "RGI60-17.00312",
   "checked": true
  },
  {

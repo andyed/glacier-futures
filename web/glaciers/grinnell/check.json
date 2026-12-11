@@ -1,0 +1,136 @@
+{
+ "source": "OGGM standard projections v1.1, OGGM 1.6.3, release 2025.6",
+ "doi": "10.5281/zenodo.8286064",
+ "models": 13,
+ "worstPoints": 0.07,
+ "tolerancePoints": 3.0,
+ "passed": true,
+ "rows": [
+  {
+   "ssp": "ssp126",
+   "year": 2040,
+   "published": {
+    "median": 0.42,
+    "min": 0.2861,
+    "max": 0.9033
+   },
+   "ours": {
+    "median": 0.4206,
+    "min": 0.2884,
+    "max": 0.9038
+   }
+  },
+  {
+   "ssp": "ssp126",
+   "year": 2070,
+   "published": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.6203
+   },
+   "ours": {
+    "median": 0.0001,
+    "min": 0.0,
+    "max": 0.6193
+   }
+  },
+  {
+   "ssp": "ssp126",
+   "year": 2100,
+   "published": {
+    "median": 0.0001,
+    "min": 0.0,
+    "max": 0.3488
+   },
+   "ours": {
+    "median": 0.0006,
+    "min": 0.0,
+    "max": 0.3358
+   }
+  },
+  {
+   "ssp": "ssp245",
+   "year": 2040,
+   "published": {
+    "median": 0.423,
+    "min": 0.3088,
+    "max": 0.882
+   },
+   "ours": {
+    "median": 0.4237,
+    "min": 0.31,
+    "max": 0.8837
+   }
+  },
+  {
+   "ssp": "ssp245",
+   "year": 2070,
+   "published": {
+    "median": 0.0044,
+    "min": 0.0,
+    "max": 0.3619
+   },
+   "ours": {
+    "median": 0.0042,
+    "min": 0.0,
+    "max": 0.3657
+   }
+  },
+  {
+   "ssp": "ssp245",
+   "year": 2100,
+   "published": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0081
+   },
+   "ours": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0091
+   }
+  },
+  {
+   "ssp": "ssp585",
+   "year": 2040,
+   "published": {
+    "median": 0.3906,
+    "min": 0.2332,
+    "max": 0.8673
+   },
+   "ours": {
+    "median": 0.39,
+    "min": 0.2306,
+    "max": 0.869
+   }
+  },
+  {
+   "ssp": "ssp585",
+   "year": 2070,
+   "published": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.1816
+   },
+   "ours": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.1725
+   }
+  },
+  {
+   "ssp": "ssp585",
+   "year": 2100,
+   "published": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "ours": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0001
+   }
+  }
+ ]
+}
