@@ -32,20 +32,23 @@ SCENARIOS = [('ssp126', 'Low', 'SSP1-2.6'), ('ssp245', 'Middle', 'SSP2-4.5'), ('
 MARGIN = 0.12      # terrain kept around the ice, as a share of the ice's extent
 MIN_ICE_M = 1.0    # thinner median ice is drawn as bare rock
 
-CREDITS = [
-    {'text': 'Glacier model: OGGM {oggm} (Maussion et al. 2019, Geoscientific Model Development 12, 909-931)',
+CREDITS = [   # `layer` places each in the viewer's Sources sheet
+    {'layer': 'future', 'text': 'Glacier model: OGGM {oggm} (Maussion et al. 2019, Geoscientific Model Development 12, '
+             '909-931)',
      'doi': '10.5194/gmd-12-909-2019'},
     # OGGM's README cites v1.1 as zenodo.8286066, which did not resolve on 2026-12-10;
     # 8286064 is the record for all versions.
-    {'text': 'Projection setup as in the OGGM standard projections v1.1 for OGGM 1.6.3 (Schuster, Schmitt, Vlug & '
-             'Maussion 2026): CMIP6 bias-corrected to W5E5 over 2000-2019, dynamic spinup, per-glacier calibration',
-     'doi': '10.5281/zenodo.8286064'},
-    {'text': 'Twenty-first century global glacier evolution under CMIP6 scenarios and the role of glacier-specific '
-             'observations (Zekollari et al. 2024, The Cryosphere 18, 5045-5066)', 'doi': '10.5194/tc-18-5045-2024'},
-    {'text': 'Climate models: CMIP6 (Eyring et al. 2016), r1i1p1f1, via OGGM\'s hosted files',
+    {'layer': 'future', 'text': 'Projection setup as in the OGGM standard projections v1.1 for OGGM 1.6.3 (Schuster, '
+             'Schmitt, Vlug & Maussion 2026): CMIP6 bias-corrected to W5E5 over 2000-2019, dynamic spinup, '
+             'per-glacier calibration', 'doi': '10.5281/zenodo.8286064'},
+    {'layer': 'future', 'text': 'Twenty-first century global glacier evolution under CMIP6 scenarios and the role of '
+             'glacier-specific observations (Zekollari et al. 2024, The Cryosphere 18, 5045-5066)',
+     'doi': '10.5194/tc-18-5045-2024'},
+    {'layer': 'climate', 'text': 'Climate models: CMIP6 (Eyring et al. 2016), r1i1p1f1, via OGGM\'s hosted files',
      'doi': '10.5194/gmd-9-1937-2016'},
-    {'text': 'Baseline climate: W5E5 v2.0 (Lange et al. 2021)', 'doi': '10.48364/ISIMIP.342217'},
-    {'text': 'Glacier outline: Randolph Glacier Inventory 6.0 (RGI Consortium 2017)', 'doi': '10.7265/N5-RGI-60'},
+    {'layer': 'climate', 'text': 'Baseline climate: W5E5 v2.0 (Lange et al. 2021)', 'doi': '10.48364/ISIMIP.342217'},
+    {'layer': 'outline', 'text': 'Glacier outline: Randolph Glacier Inventory 6.0 (RGI Consortium 2017)',
+     'doi': '10.7265/N5-RGI-60'},
 ]
 # OGGM picks the terrain per region; Copernicus asks for this attribution.
 COPERNICUS = ('Terrain: {dem}. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence '
@@ -138,7 +141,7 @@ def main():
                     'one keyframe every `step` years, '
                     'thickness = (v / 255)^2 * iceMaxM; row 0 = north',
         'scenarios': scen, 'models': models, 'oggm': info['oggm'], 'biasPeriod': info['bias_period'],
-        'credits': [{**c, 'text': c['text'].format(**fmt)} for c in CREDITS] + [{'text': (
+        'credits': [{**c, 'text': c['text'].format(**fmt)} for c in CREDITS] + [{'layer': 'model-terrain', 'text': (
             COPERNICUS if 'copernicus' in info['dem'].lower() else 'Terrain: {dem}, from OGGM\'s glacier directory; '
             'see its dem_source.txt for the licence and citation').format(**fmt)}],
     }
@@ -148,9 +151,11 @@ def main():
     index = read_json(index_path) if os.path.exists(index_path) else []
     index = [g for g in index if g['slug'] != a.slug] + [{'slug': a.slug, 'name': meta['name'], 'rgi': a.rgi}]
     # A new bake invalidates any earlier check of this glacier.
-    stale = os.path.join(dest, 'check.json')
-    if os.path.exists(stale):
-        os.remove(stale)
+    # The same goes for the drawing grid, which is tied to this bake's extent (rerun detail.py).
+    for f in ('check.json', 'detail.json', 'surface.u16', 'thick.u16'):
+        stale = os.path.join(dest, f)
+        if os.path.exists(stale):
+            os.remove(stale)
     write_json(sorted(index, key=lambda g: g['name']), index_path)
     size = sum(os.path.getsize(os.path.join(dest, f)) for f in os.listdir(dest)) / 1e6
     print(f'wrote web/glaciers/{a.slug}: {meta["nx"]} x {meta["ny"]} cells at {meta["dxM"]:.0f} m, {size:.1f} MB')

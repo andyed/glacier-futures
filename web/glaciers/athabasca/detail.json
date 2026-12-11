@@ -1,0 +1,34 @@
+{
+ "of": {
+  "rgi": "RGI60-02.12441",
+  "nx": 124,
+  "ny": 119,
+  "dxM": 66.0,
+  "x0": 477035.9161620439,
+  "y0": 5785313.62184415
+ },
+ "nx": 247,
+ "ny": 237,
+ "factor": 2,
+ "cellM": 33.0,
+ "surfaceOffsetM": 1923,
+ "iceAreaKm2": 16.66,
+ "iceVolumeKm3": 1.842,
+ "encoding": "surface.u16: Uint16 decimetres above surfaceOffsetM; thick.u16: Uint16 decimetres; [row][col], row 0 = north; node (i * factor, j * factor) is meta.json's node (i, j)",
+ "sources": {
+  "surface": "Copernicus DEM GLO-30 (Copernicus_DSM_COG_10_N52_00_W118_00_DEM)",
+  "thickness": "https://cluster.klima.uni-bremen.de/~fmaussion/icevol/composite/RGI60-02/RGI60-02.12441_thickness.tif"
+ },
+ "credits": [
+  {
+   "layer": "terrain",
+   "text": "Copernicus DEM GLO-30 (2011-2015), read from its open tiles on AWS. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved",
+   "doi": "10.5270/ESA-c5d3d65"
+  },
+  {
+   "layer": "ice",
+   "text": "Consensus ice thickness of Farinotti et al. 2019 (Nature Geoscience 12, 168-173), an ensemble of up to five inversion models, as OGGM hosts it for this glacier",
+   "doi": "10.1038/s41561-019-0300-3"
+  }
+ ]
+}
