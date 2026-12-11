@@ -104,7 +104,7 @@ function sources(meta, grid) {
 }
 
 // Camera distance at which the whole block fits the view, from a fixed direction.
-function fitView(camera, controls, box) {
+export function fitView(camera, controls, box) {
   const c = box.getCenter(new THREE.Vector3());
   const dir = new THREE.Vector3(Math.sin(VIEW.az) * Math.cos(VIEW.el), Math.sin(VIEW.el), Math.cos(VIEW.az) * Math.cos(VIEW.el));
   const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => new THREE.Vector3(q & 1 ? box.max.x : box.min.x, q & 2 ? box.max.y : box.min.y, q & 4 ? box.max.z : box.min.z));

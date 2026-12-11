@@ -2,7 +2,7 @@
 
 **How much of a glacier you know will be left in 2100, and how much that depends on emissions.**
 
-<!-- GIF -->
+![Mendenhall Glacier in 3D from 2020 to 2100, low and high emissions side by side: 33% of its modelled 2020 ice is left under low emissions, 13% under high](docs/mendenhall-two-futures.gif)
 
 glacier-futures draws the OGGM glacier model's projections in 3D in a web browser. Pick a glacier, drag the year from 2020 to 2100, and switch between low, middle and high emissions. The terrain is drawn at about 30 m, and the ice thins and pulls back where OGGM projects it will. Before a glacier ships, its whole-glacier volume is checked against OGGM's own published projection. The viewer is one static page: no server, no build step.
 
@@ -59,6 +59,7 @@ npm run serve                                                       # http://127
 - `detail.py` adds a finer grid to draw on, over the same extent: Copernicus GLO-30 terrain, read from its cloud-optimised tiles on AWS (only the blocks under the glacier), and the consensus ice thickness of Farinotti et al. 2019 for the glacier, as OGGM hosts it. The grid is OGGM's divided by a whole number, so every OGGM node is one of its nodes: about 30 m, 50 m for the largest glaciers. It changes no modelled number. Rerun it after every bake; Mendenhall's bundle is 3.3 MB with it.
 - `check.py` compares the whole-glacier volume with OGGM's published per-glacier runs, reading only their volume variable over HTTP. A glacier ships only if it passes. Kilimanjaro's Northern Ice Field did not (7.8 points apart in 2040), so it is not here.
 - A glacier that needs a caveat of its own gets one line in `web/glaciers/notes.json`, shown on its page and its gallery card.
+- `npm run gif -- aletsch` renders the two-futures loop above for a glacier into `docs/aletsch-two-futures.gif`. It drives installed Google Chrome and needs ffmpeg; run `npm ci` once first.
 
 One setting matters more than it looks: OGGM's `process_cmip_data` bias-corrects over 1961–1990 unless told otherwise. With that default, Mendenhall kept about 9 points less ice in 2100 under low emissions than the published runs.
 

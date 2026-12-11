@@ -1,0 +1,47 @@
+/* 1600 x 900 loop, encoded at half size (800 x 450) for the README, so every
+   size here is twice what the reader sees: 32 px is the floor for text.
+   Readable colours hold 8:1 or better on --bg (tests/contrast.test.mjs). */
+:root {
+  --bg: #061019; --text: #eef4f7; --muted: #c3d3dc; --low: #8cdcff; --high: #ff9d3b; --rule: #1d3344;
+  --ui: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --data: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); }
+body { width: 1600px; height: 900px; overflow: hidden; -webkit-font-smoothing: antialiased; }
+#loop { position: relative; width: 1600px; height: 900px; overflow: hidden; color: var(--text); font-family: var(--ui); background: var(--bg); }
+#loop canvas { position: absolute; inset: 0; width: 1600px; height: 900px; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+
+.top { position: absolute; left: 40px; right: 40px; top: 0; height: 96px; display: flex; align-items: center; justify-content: space-between; }
+.top .place { font: 700 44px/1 var(--ui); letter-spacing: -0.005em; }
+.key { display: flex; gap: 34px; font: 500 32px/1 var(--data); color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 12px; }
+.key i { display: inline-block; width: 36px; height: 26px; border-radius: 3px; }
+/* Swatches drawn as the scene draws them (viewer.css .gf-sw-*). */
+.sw-ice { background: linear-gradient(180deg, #eef6fc, #8fb8dc 70%, #3f78ad); }
+.sw-lost { border: 2px solid #8cdcff; background: var(--bg); background-image: linear-gradient(#8cdcff 2px, transparent 2px), linear-gradient(90deg, #8cdcff 2px, transparent 2px); background-size: 12px 12px; background-position: -2px -2px; }
+.sw-till { background: #6b5440; }
+
+.divider { position: absolute; left: 799px; width: 2px; background: var(--rule); }
+.pinfo { position: absolute; display: flex; align-items: flex-start; gap: 26px; font-family: var(--data); }
+.pinfo .pct { min-width: 226px; font: 700 124px/0.82 var(--data); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.pinfo .name { font: 700 36px/1 var(--data); letter-spacing: .08em; text-transform: uppercase; }
+.pinfo .ssp, .pinfo .of, .pinfo .rng { margin-top: 8px; font: 500 32px/1.05 var(--data); }
+.pinfo .ssp, .pinfo .rng { color: var(--muted); }
+.low .name, .low .pct { color: var(--low); }
+.high .name, .high .pct { color: var(--high); }
+
+.band { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; display: flex; align-items: center; gap: 34px; padding: 0 40px;
+  background: var(--bg); border-top: 2px solid var(--rule); }
+.band .year { font: 700 88px/1 var(--data); font-variant-numeric: tabular-nums; min-width: 196px; }
+.band .mid { position: relative; flex: 1; height: 80px; }
+.band .track { position: absolute; inset: 0; }
+.band .bar, .band .fill { position: absolute; left: 0; top: 14px; height: 8px; border-radius: 4px; }
+.band .bar { right: 0; background: var(--rule); }
+.band .fill { background: var(--text); }
+.band .ticks { position: absolute; left: 0; right: 0; top: 38px; display: flex; justify-content: space-between; font: 500 32px/1 var(--data); color: var(--muted); }
+.band .line { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); font: 600 38px/1.08 var(--ui); }
+.band .src { font: 500 32px/1.15 var(--data); color: var(--muted); text-align: right; }
+
+.dim { position: absolute; inset: 0; background: var(--bg); }
