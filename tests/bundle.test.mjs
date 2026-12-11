@@ -49,6 +49,23 @@ for (const g of index) {
     for (let s = 0; s < meta.scenarios.length; s++) assert.ok(sum(s, frames - 1) < sum(s, 0), meta.scenarios[s].id);
   });
 
+  test(`${g.slug}: has a drawing grid made for this bake, with its sources credited`, () => {
+    const d = JSON.parse(fs.readFileSync(new URL('detail.json', dir)));
+    for (const k of ['rgi', 'nx', 'ny', 'dxM', 'x0', 'y0']) assert.equal(d.of[k], meta[k], `detail.json made for another ${k}`);
+    assert.ok(Number.isInteger(d.factor) && d.factor >= 1);
+    assert.equal(d.nx, (meta.nx - 1) * d.factor + 1, 'every OGGM node is a drawing-grid node (x)');
+    assert.equal(d.ny, (meta.ny - 1) * d.factor + 1, 'every OGGM node is a drawing-grid node (y)');
+    assert.ok(Math.abs(d.cellM * d.factor - meta.dxM) < 1e-6);
+    const surface = fs.readFileSync(new URL('surface.u16', dir)), thick = fs.readFileSync(new URL('thick.u16', dir));
+    assert.equal(surface.length, 2 * d.nx * d.ny);
+    assert.equal(thick.length, 2 * d.nx * d.ny);
+    let ice = 0;
+    for (let k = 0; k < d.nx * d.ny; k++) if (thick.readUInt16LE(2 * k) > 0) ice++;
+    assert.ok(ice > 0, 'some starting ice');
+    const dois = d.credits.map((c) => c.doi);
+    for (const doi of ['10.5270/ESA-c5d3d65', '10.1038/s41561-019-0300-3']) assert.ok(dois.includes(doi), doi);
+  });
+
   test(`${g.slug}: credits name OGGM, its projection setup, CMIP6 and the terrain`, () => {
     const dois = meta.credits.map((c) => c.doi).filter(Boolean);
     for (const d of ['10.5194/gmd-12-909-2019', '10.5281/zenodo.8286064', '10.5194/gmd-9-1937-2016', '10.7265/N5-RGI-60']) assert.ok(dois.includes(d), d);

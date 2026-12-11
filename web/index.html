@@ -19,6 +19,11 @@
       <h1 class="gf-name">Glacier futures</h1>
       <p class="gf-sub"></p>
     </div>
+    <ul class="gf-key" aria-label="Key">
+      <li><i class="gf-sw gf-sw-ice"></i>ice</li>
+      <li><i class="gf-sw gf-sw-lost"></i><span class="gf-lost">ice lost</span></li>
+      <li><i class="gf-sw gf-sw-till"></i>ground the ice has left</li>
+    </ul>
     <a class="gf-all" href="gallery.html">All glaciers</a>
     <label class="gf-pick" hidden>Glacier <select aria-label="Glacier"></select></label>
   </header>
@@ -29,14 +34,18 @@
     <div class="gf-ssp" role="group" aria-label="Emissions scenario"></div>
     <label class="gf-exag">Height ×<output></output><input type="range" min="1" max="5" step="0.5" aria-label="Vertical exaggeration"></label>
     <p class="gf-left" aria-live="polite"></p>
-      <p class="gf-caveat" hidden></p>
+    <p class="gf-caveat" hidden></p>
     <p class="gf-check"></p>
+    <!-- Sources: short names here; one row per layer opens as a sheet over the stage, so the view never resizes. -->
+    <details class="gf-src">
+      <summary><span class="gf-src-k">Sources</span><span class="gf-src-short"></span></summary>
+      <div class="gf-src-sheet">
+        <dl></dl>
+        <ul class="gf-caveats"></ul>
+        <p>Viewer: <a href="https://github.com/andyed/glacier-futures">glacier-futures</a> (MIT). Related open tools: <a href="https://oggm.org">OGGM</a>, <a href="https://github.com/OGGM/oggm-3dviz">oggm-3dviz</a>.</p>
+      </div>
+    </details>
   </section>
-  <footer class="gf-credits">
-    <p class="gf-note"></p>
-    <ul></ul>
-    <p>Viewer: <a href="https://github.com/andyed/glacier-futures">glacier-futures</a> (MIT). Related open tools: <a href="https://oggm.org">OGGM</a>, <a href="https://github.com/OGGM/oggm-3dviz">oggm-3dviz</a>.</p>
-  </footer>
   <script type="module" src="viewer.js"></script>
 </body>
 </html>

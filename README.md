@@ -4,7 +4,7 @@
 
 <!-- GIF -->
 
-glacier-futures draws the OGGM glacier model's projections in 3D in a web browser. Pick a glacier, drag the year from 2020 to 2100, and switch between low, middle and high emissions. Before a glacier ships, its whole-glacier volume is checked against OGGM's own published projection. The viewer is one static page: no server, no build step.
+glacier-futures draws the OGGM glacier model's projections in 3D in a web browser. Pick a glacier, drag the year from 2020 to 2100, and switch between low, middle and high emissions. The terrain is drawn at about 30 m, and the ice thins and pulls back where OGGM projects it will. Before a glacier ships, its whole-glacier volume is checked against OGGM's own published projection. The viewer is one static page: no server, no build step.
 
 It is for anyone who would rather see a projection than read a table of one: a class, a newsroom, a visitor centre.
 
@@ -38,7 +38,7 @@ OGGM is built to run every glacier on Earth with one setup, and this project use
 - **The map is drawn afterwards.** OGGM's `distribute_2d` melts each elevation band onto the map, taking the thinnest ice in the band first, then smooths the result. It is a picture consistent with the modelled volume, not a 2D simulation of ice flow, and the map and the percentage can differ by a few points. The map cannot show a glacier growing past its outline.
 - **The bed is estimated and fixed.** The rock under the ice is OGGM's estimate from surface slope and mass balance. Lakes that open as the ice leaves are not drawn.
 - **2020 is modelled too.** Each run starts from the glacier's inventory outline and is spun up to the present: 1966 for Grinnell, 1978 for Franz Josef, 2000–2005 for the rest.
-- **The ice on the map is a median per cell** across the 13 models, not any one model's run.
+- **The ice on the map comes from two sources.** Its starting shape is the mapped thickness of Farinotti et al. 2019, a consensus of inversion models rather than a survey, on about 30 m terrain. How it thins comes from OGGM's map: each cell's median across the 13 models (not any one model's run) relative to 2020, on OGGM's coarser grid (156 m for Mendenhall). The finer grid sharpens the terrain and the ice's edge, not how the ice changes, and the percentages are OGGM's whole-glacier volume, not the volume drawn. The terrain (2011–2015) and the mapped ice can be years apart, so thin edges can disagree by metres. Only the chosen glacier's ice is drawn; neighbouring glaciers show as bare ground.
 
 For a glacier in full 2D ice flow, see [IGM](https://github.com/instructed-glacier-model/igm).
 
@@ -49,12 +49,14 @@ Any glacier in the Randolph Glacier Inventory 6.0 that OGGM covers will run. The
 ```bash
 uv run python -I pipeline/run.py RGI60-11.01450                     # OGGM runs: 13 models x 3 scenarios
 uv run python -I pipeline/bake.py RGI60-11.01450 aletsch --region "Bernese Alps, Switzerland"
+uv run python -I pipeline/detail.py aletsch                        # the finer grid the viewer draws on
 uv run python -I pipeline/check.py aletsch                         # exits 1 if the volume drifts from the published runs
 npm run serve                                                       # http://127.0.0.1:8417/?g=aletsch
 ```
 
 - `run.py` fetches OGGM's prepared glacier directory, cuts each climate model's monthly temperature and precipitation at the glacier from OGGM's hosted CMIP6 files (byte ranges, about 100 KB a file instead of 600 MB), bias-corrects them to W5E5 over 2000–2019, runs OGGM from its dynamic spinup to 2100, and distributes each run onto the map. About 30 seconds a run on a laptop. Downloads and runs go to `data/`, which git ignores.
 - `bake.py` writes `web/glaciers/<slug>/` and adds the glacier to `web/glaciers/index.json`.
+- `detail.py` adds a finer grid to draw on, over the same extent: Copernicus GLO-30 terrain, read from its cloud-optimised tiles on AWS (only the blocks under the glacier), and the consensus ice thickness of Farinotti et al. 2019 for the glacier, as OGGM hosts it. The grid is OGGM's divided by a whole number, so every OGGM node is one of its nodes: about 30 m, 50 m for the largest glaciers. It changes no modelled number. Rerun it after every bake; Mendenhall's bundle is 3.3 MB with it.
 - `check.py` compares the whole-glacier volume with OGGM's published per-glacier runs, reading only their volume variable over HTTP. A glacier ships only if it passes. Kilimanjaro's Northern Ice Field did not (7.8 points apart in 2040), so it is not here.
 - A glacier that needs a caveat of its own gets one line in `web/glaciers/notes.json`, shown on its page and its gallery card.
 
@@ -69,8 +71,11 @@ One setting matters more than it looks: OGGM's `process_cmip_data` bias-corrects
 - `bed.i16`: Int16 metres, row 0 north. The terrain in OGGM's glacier directory (Copernicus GLO-90 for most glaciers) minus OGGM's inverted ice thickness. Fixed over time.
 - `ice.u8`: Uint8 `[scenario][keyframe][row][col]`, thickness = (v / 255)² × `iceMaxM`. Per cell, the median over the models of the distributed thickness. The viewer interpolates between keyframes.
 - `check.json`: the comparison with the published runs.
+- `detail.json`, `surface.u16`, `thick.u16` (from `detail.py`): the drawing grid's size (`nx`, `ny`, `cellM`, `factor`), the meta.json grid it was made for (`of`), surface in decimetres above `surfaceOffsetM` and starting thickness in decimetres, row 0 north, plus its sources and credits. `bake.py` deletes them, since a new bake can change the extent. Without them the viewer draws on OGGM's own grid.
 
-URL parameters: `?g=<slug>&s=<ssp126|ssp245|ssp585>&y=<year>&x=<height exaggeration>`. `window.glacierFutures` exposes `setYear` and `setScenario` for scripted captures.
+URL parameters: `?g=<slug>&s=<ssp126|ssp245|ssp585>&y=<year>&x=<height exaggeration>`; without `x` the viewer picks ×2, or less where the relief is already tall beside the glacier's width. `window.glacierFutures` exposes `setYear`, `setScenario` and `setExag` for scripted captures.
+
+How the ice is drawn (`web/scene.js`): the starting thickness on the drawing grid, times OGGM's share left in that place, which is each map cell's median thickness in the year over its median in 2020 (cells with under 2 m in 2020 take the nearest cell's share). The share is bilinear between OGGM's nodes and linear between keyframes, on the GPU. Ice lost since 2020 shows as a lattice over the ground it left; shadows and ambient occlusion come from a fixed low sun, baked per vertex when the page loads and whenever the height changes.
 
 </details>
 
@@ -84,7 +89,8 @@ If you use the output, cite what it is built on. Each glacier's page lists these
 - CMIP6: Eyring et al. 2016, [doi:10.5194/gmd-9-1937-2016](https://doi.org/10.5194/gmd-9-1937-2016).
 - W5E5 v2.0: Lange et al. 2021, [doi:10.48364/ISIMIP.342217](https://doi.org/10.48364/ISIMIP.342217).
 - Randolph Glacier Inventory 6.0: RGI Consortium 2017, [doi:10.7265/N5-RGI-60](https://doi.org/10.7265/N5-RGI-60).
-- Terrain, where it is Copernicus DEM GLO-90: produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
+- Ice thickness drawn: Farinotti et al. 2019, *Nature Geoscience* 12, 168–173, [doi:10.1038/s41561-019-0300-3](https://doi.org/10.1038/s41561-019-0300-3).
+- Terrain: Copernicus DEM GLO-30 for the terrain drawn, [doi:10.5270/ESA-c5d3d65](https://doi.org/10.5270/ESA-c5d3d65), and GLO-90 where OGGM's runs use it. Both: produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
 
 ## Related open-source projects
 

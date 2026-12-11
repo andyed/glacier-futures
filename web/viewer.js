@@ -1,15 +1,17 @@
-// Glacier futures viewer: one glacier's bundle (pipeline/bake.py) as a 3D
-// terrain with an ice shell whose thickness follows the chosen year and
-// emissions scenario. Bundle format: web/glaciers/<slug>/meta.json.
+// Glacier futures viewer: one glacier's bundle (pipeline/bake.py, plus the finer
+// drawing grid from pipeline/detail.py when there is one) as a lit 3D block
+// whose ice follows the chosen year and emissions scenario (scene.js).
+// Bundle format: web/glaciers/<slug>/meta.json and detail.json.
 //
 // URL: ?g=<slug>&s=<ssp126|ssp245|ssp585>&y=<year>&x=<exaggeration>
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildScene } from './scene.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const pct = (v) => `${Math.round(v * 100)}%`;
-const ICE_MIN_M = 1;
+const VIEW = { az: THREE.MathUtils.degToRad(-8), el: THREE.MathUtils.degToRad(30) };   // from the south, a little west
 
 export async function loadBundle(base) {
   const meta = await (await fetch(`${base}/meta.json`)).json();
@@ -25,7 +27,7 @@ export async function loadBundle(base) {
   return { meta, bed, ice, frames, decode };
 }
 
-// Ice thickness per cell for a fractional year, interpolated between keyframes.
+// Ice thickness per OGGM map cell for a fractional year, interpolated between keyframes.
 export function thicknessAt(b, scenario, year, out) {
   const { meta, ice, frames, decode } = b, n = meta.nx * meta.ny;
   const t = Math.min(frames - 1, Math.max(0, (year - meta.years[0]) / meta.step));
@@ -35,61 +37,101 @@ export function thicknessAt(b, scenario, year, out) {
   return out;
 }
 
-const VERT = /* glsl */`
-  uniform float uExag; uniform int uLayer;
-  attribute float bed; attribute float surf;
-  varying vec3 vPos; varying float vBed; varying float vIce;
-  void main() {
-    vec3 p = position;
-    p.y = (uLayer == 0 ? bed : surf) * 0.001 * uExag;   // metres -> km, exaggerated
-    vPos = (modelMatrix * vec4(p, 1.0)).xyz;
-    vBed = bed; vIce = surf - bed;
-    gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.0);
-  }`;
-const LIGHT = /* glsl */`
-  vec3 faceNormal() { vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); return n.y < 0.0 ? -n : n; }
-  float lambert(vec3 n) { return max(dot(n, normalize(vec3(-0.6, 0.8, -0.5))), 0.0); }`;
-const ROCK_FRAG = /* glsl */`
-  varying vec3 vPos; varying float vBed; varying float vIce;
-  ${LIGHT}
-  vec3 ramp3(float t, vec3 a, vec3 b, vec3 c) { return t < 0.5 ? mix(a, b, t * 2.0) : mix(b, c, t * 2.0 - 1.0); }
-  void main() {
-    vec3 col = vBed <= 0.0
-      ? mix(vec3(0.80, 0.42, 0.24), vec3(0.52, 0.20, 0.13), clamp(-vBed / 500.0, 0.0, 1.0))   // rock below sea level
-      : ramp3(clamp(vBed / 2500.0, 0.0, 1.0), vec3(0.36, 0.41, 0.36), vec3(0.52, 0.50, 0.42), vec3(0.78, 0.76, 0.72));
-    gl_FragColor = vec4(col * (0.35 + 0.8 * lambert(faceNormal())), 1.0);
-  }`;
-const ICE_FRAG = /* glsl */`
-  varying vec3 vPos; varying float vBed; varying float vIce;
-  ${LIGHT}
-  void main() {
-    if (vIce < ${ICE_MIN_M.toFixed(1)}) discard;
-    vec3 n = faceNormal(), v = normalize(cameraPosition - vPos);
-    float fres = pow(1.0 - abs(dot(n, v)), 2.0);
-    vec3 col = mix(vec3(0.84, 0.93, 0.98), vec3(1.0), fres) * (0.72 + 0.4 * lambert(n));
-    gl_FragColor = vec4(min(col, vec3(1.0)), 0.62 + 0.33 * fres);
-  }`;
+/**
+ * The grid the glacier is drawn on: detail.json's finer terrain and starting ice
+ * when the bundle has one made for this meta.json, otherwise OGGM's own grid with
+ * its first-year ice. Either way OGGM's share left decides how the ice changes.
+ */
+export async function loadGrid(base, b) {
+  const { meta } = b;
+  const res = await fetch(`${base}/detail.json`).catch(() => null);
+  if (res?.ok) {
+    const d = await res.json();
+    if (['rgi', 'nx', 'ny', 'dxM', 'x0', 'y0'].every((k) => d.of?.[k] === meta[k])) {
+      const [s, t] = await Promise.all(['surface.u16', 'thick.u16'].map(async (f) => new Uint16Array(await (await fetch(`${base}/${f}`)).arrayBuffer())));
+      const n = d.nx * d.ny;
+      if (s.length !== n || t.length !== n) throw new Error(`detail grid: expected ${n} values per file`);
+      const surface = new Float32Array(n), thick = new Float32Array(n);
+      for (let k = 0; k < n; k++) { surface[k] = s[k] / 10 + d.surfaceOffsetM; thick[k] = t[k] / 10; }
+      return { nx: d.nx, ny: d.ny, cellM: d.cellM, surface, thick, detail: d };
+    }
+    console.warn('detail.json was made for another bake of this glacier; drawing OGGM\'s grid');
+  }
+  const n = meta.nx * meta.ny, surface = new Float32Array(n), thick = new Float32Array(n);
+  for (let k = 0; k < n; k++) { thick[k] = b.decode[b.ice[k]]; surface[k] = b.bed[k] + thick[k]; }
+  return { nx: meta.nx, ny: meta.ny, cellM: meta.dxM, surface, thick, detail: null };
+}
 
-function buildGeometry(meta, bed) {
-  const { nx, ny, dxM } = meta, n = nx * ny;
-  const w = ((nx - 1) * dxM) / 1000, h = ((ny - 1) * dxM) / 1000;   // km
-  const pos = new Float32Array(n * 3);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i;
-    pos[3 * k] = (i / (nx - 1) - 0.5) * w; pos[3 * k + 2] = (j / (ny - 1) - 0.5) * h;   // row 0 (north) at -z, far side
+// Sources, one row per layer of the view. Credits carry their layer (bundles
+// baked before it was recorded are placed by DOI); the order is the reading order.
+const LAYERS = [
+  ['future', 'Future ice', 'projection'], ['climate', 'Climate', 'model input'], ['ice', 'Starting ice', 'modelled'],
+  ['terrain', 'Terrain drawn', 'measured'], ['bed', 'Bed', 'derived'], ['outline', 'Glacier outline', 'mapped'],
+  ['model-terrain', 'Terrain the model runs on', 'measured'],
+];
+const LAYER_BY_DOI = {
+  '10.5194/gmd-12-909-2019': 'future', '10.5281/zenodo.8286064': 'future', '10.5194/tc-18-5045-2024': 'future',
+  '10.5194/gmd-9-1937-2016': 'climate', '10.48364/ISIMIP.342217': 'climate', '10.7265/N5-RGI-60': 'outline',
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function sources(meta, grid) {
+  const credits = [...meta.credits, ...(grid.detail?.credits ?? [])];
+  const rows = Object.fromEntries(LAYERS.map(([k]) => [k, []]));
+  for (const c of credits) {
+    let k = c.layer ?? LAYER_BY_DOI[c.doi] ?? (/^Terrain/.test(c.text) ? 'model-terrain' : 'future');
+    if (k === 'model-terrain' && !grid.detail) k = 'terrain';   // without a detail grid, OGGM's terrain is the one drawn
+    // "Glacier outline: ..." under a row named Glacier outline says it twice.
+    const text = c.text.replace(/\.$/, '').replace(/^(Glacier outline|Terrain): /, '');
+    rows[k].push(`${esc(text)}${c.doi ? `, <a href="https://doi.org/${c.doi}">doi:${c.doi}</a>` : ''}.`);
   }
-  const idx = new Uint32Array((nx - 1) * (ny - 1) * 6);
-  let o = 0;
-  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
-    idx.set([a, c, b, b, c, d], o); o += 6;
+  rows.bed.push(grid.detail ? 'The terrain drawn minus the starting ice: not surveyed. Fixed over time.'
+    : 'OGGM\'s terrain minus its estimate of the ice thickness: not surveyed. Fixed over time.');
+  $('.gf-src dl').innerHTML = LAYERS.filter(([k]) => rows[k].length)
+    .map(([k, name, kind]) => `<div><dt>${name}<i>${kind}</i></dt><dd>${rows[k].map((r) => `<span>${r}</span>`).join('')}</dd></div>`).join('');
+  $('.gf-src-short').textContent = [`OGGM ${meta.oggm}`, `${meta.models.length} climate models`, ...(grid.detail ? ['Farinotti 2019', 'Copernicus GLO-30'] : ['Copernicus DEM'])].join(' · ');
+  // What the model leaves out: Zekollari et al. 2024, sections 4.2.1-4.2.2, and OGGM's distribute_2d docstring.
+  $('.gf-caveats').innerHTML = [
+    `A projection, not an observation: each scenario is the median of ${meta.models.length} CMIP6 climate models run through OGGM for ${esc(meta.rgi)}; the percentages are OGGM's whole-glacier volume.`,
+    grid.detail
+      ? `The ice is drawn from the mapped starting thickness on ${Math.round(grid.cellM)} m terrain, thinned in each place by OGGM's share left there (each ${Math.round(meta.dxM)} m map cell's median thickness over its ${meta.years[0]} median).`
+      : `The ice is drawn on OGGM's ${Math.round(meta.dxM)} m map grid.`,
+    'OGGM works out melt from temperature alone and leaves out calving and debris.',
+    'OGGM moves ice along one flowline; the map spreads its result over the glacier afterwards, thinnest ice first in each elevation band: a picture consistent with the modelled volume, not a 2D ice-flow simulation.',
+    'The bed is fixed; lakes that open as the ice leaves are not drawn; neighbouring glaciers show without their ice.',
+    'Heights are exaggerated by the factor shown.',
+  ].map((t) => `<li>${t}</li>`).join('');
+}
+
+// Camera distance at which the whole block fits the view, from a fixed direction.
+function fitView(camera, controls, box) {
+  const c = box.getCenter(new THREE.Vector3());
+  const dir = new THREE.Vector3(Math.sin(VIEW.az) * Math.cos(VIEW.el), Math.sin(VIEW.el), Math.cos(VIEW.az) * Math.cos(VIEW.el));
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => new THREE.Vector3(q & 1 ? box.max.x : box.min.x, q & 2 ? box.max.y : box.min.y, q & 4 ? box.max.z : box.min.z));
+  const fits = (dist) => {
+    camera.position.copy(c).addScaledVector(dir, dist);
+    camera.lookAt(c); camera.updateMatrixWorld();
+    return corners.every((p) => { const v = p.clone().project(camera); return Math.abs(v.x) <= 0.95 && Math.abs(v.y) <= 0.9 && v.z < 1; });
+  };
+  let lo = 0.01, hi = 1000;
+  for (let i = 0; i < 40; i++) { const mid = Math.sqrt(lo * hi); if (fits(mid)) hi = mid; else lo = mid; }
+  fits(hi);
+  controls.target.copy(c);
+  controls.minDistance = hi * 0.1; controls.maxDistance = hi * 3;
+  controls.update();
+  return hi;
+}
+
+// Default height exaggeration: x2 where the relief is small beside the block's
+// width, less where the mountains already stand tall (a small glacier under a
+// high wall), so the block never turns into a tower.
+export function defaultExag(grid) {
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < grid.surface.length; k++) {
+    lo = Math.min(lo, grid.surface[k] - grid.thick[k]); hi = Math.max(hi, grid.surface[k]);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('bed', new THREE.BufferAttribute(Float32Array.from(bed), 1));
-  g.setAttribute('surf', new THREE.BufferAttribute(Float32Array.from(bed), 1));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
-  return { g, w, h };
+  const width = (Math.min(grid.nx, grid.ny) - 1) * grid.cellM;
+  return [2, 1.5].find((x) => (hi - lo) * x <= 0.5 * width) ?? 1;
 }
 
 async function main() {
@@ -101,50 +143,36 @@ async function main() {
     sel.addEventListener('change', () => { params.set('g', sel.value); params.delete('y'); location.search = params; });
     pick.hidden = false;
   }
-  const [b, notes] = await Promise.all([loadBundle(`glaciers/${slug}`), fetch('glaciers/notes.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
+  const base = `glaciers/${slug}`;
+  const [b, notes] = await Promise.all([loadBundle(base), fetch('glaciers/notes.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
+  const grid = await loadGrid(base, b);
   // check.py's comparison with OGGM's published runs; a glacier without one says so.
-  const check = !index.find((g) => g.slug === slug)?.checked ? null : await fetch(`glaciers/${slug}/check.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const { meta } = b, [y0, y1] = meta.years, n = meta.nx * meta.ny;
+  const check = !index.find((g) => g.slug === slug)?.checked ? null : await fetch(`${base}/check.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const { meta } = b, [y0, y1] = meta.years;
   document.title = `${meta.name}: projected ice to ${y1}`;
   $('.gf-name').textContent = meta.name;
   $('.gf-sub').textContent = [meta.region, `Projected ice, ${y0} to ${y1}`].filter(Boolean).join(' · ');
-  // What the model leaves out (Zekollari et al. 2024, sections 4.2.1-4.2.2; OGGM's distribute_2d docstring),
+  $('.gf-key .gf-lost').textContent = `ice lost since ${y0}`;
   // A glacier's own caveat (web/glaciers/notes.json) sits beside the percentage it qualifies.
   const note = notes?.[slug];
-  $('.gf-note').textContent = `A projection: the median of ${meta.models.length} climate models run through the OGGM glacier model (${meta.rgi}). `
-    + `OGGM works out melt from temperature alone and leaves out calving and debris. The map spreads its result over the glacier; `
-    + `the bed stays fixed and new lakes are not drawn. Heights are exaggerated by the factor shown.`;
   const caveat = $('.gf-caveat'); caveat.textContent = note ?? ''; caveat.hidden = !note;
-  $('.gf-credits ul').innerHTML = meta.credits.map((c) => `<li>${c.text.replace(/\.$/, '')}${c.doi ? `, <a href="https://doi.org/${c.doi}">doi:${c.doi}</a>` : ''}.</li>`).join('');
+  sources(meta, grid);
 
   // Scene.
   const canvas = $('canvas'), stage = $('.gf-stage');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(0x061019);
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.05, 1000);
-  const { g, w, h } = buildGeometry(meta, b.bed);
-  const uniforms = { uExag: { value: Math.min(5, Math.max(1, +params.get('x') || 2)) } };
-  const rock = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: ROCK_FRAG, uniforms: { ...uniforms, uLayer: { value: 0 } } }));
-  const iceMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: ICE_FRAG, uniforms: { ...uniforms, uLayer: { value: 1 } }, transparent: true, depthWrite: false });
-  iceMat.uniforms.uExag = rock.material.uniforms.uExag = uniforms.uExag;
-  const ice = new THREE.Mesh(g, iceMat);
-  ice.renderOrder = 1;
-  scene.add(rock, ice);
+  renderer.setClearColor(new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#061019'), 1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 2000);
+  let exag = Math.min(5, Math.max(1, +params.get('x') || defaultExag(grid)));
+  const view = buildScene(b, grid, exag);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.47;
-  let meanZ = 0;
-  for (let k = 0; k < n; k++) meanZ += b.bed[k];
-  meanZ /= n;
-  const frame = () => {
-    const span = Math.max(w, h / Math.max(0.6, camera.aspect));
-    controls.target.set(0, (meanZ / 1000) * uniforms.uExag.value, 0);
-    camera.position.set(0, controls.target.y + span * 0.75, span * 0.95);
-    controls.maxDistance = span * 4;
-    controls.update();
-  };
   let moved = false, dirty = true;
+  const frame = () => view.setHaze(0.85 / fitView(camera, controls, view.box));
   controls.addEventListener('start', () => { moved = true; });
   controls.addEventListener('change', () => { dirty = true; });
   const resize = () => {
@@ -160,20 +188,17 @@ async function main() {
   const ids = meta.scenarios.map((s) => s.id);
   let scenario = Math.max(0, ids.indexOf(params.get('s') ?? 'ssp245'));
   let year = Math.min(y1, Math.max(y0, +params.get('y') || y0));
-  const thick = new Float32Array(n), surf = g.getAttribute('surf');
   const yearIn = $('.gf-year input'), yearOut = $('.gf-year output'), playBtn = $('.gf-play');
   const exagIn = $('.gf-exag input'), exagOut = $('.gf-exag output'), left = $('.gf-left'), checkLine = $('.gf-check');
   yearIn.min = y0; yearIn.max = y1;
   $('.gf-ssp').innerHTML = meta.scenarios.map((s, k) => `<button type="button" data-k="${k}" title="${s.name}">${s.label}<small>${s.name}</small></button>`).join('');
   const sspBtns = [...document.querySelectorAll('.gf-ssp button')];
   const syncUrl = () => {
-    params.set('g', slug); params.set('s', ids[scenario]); params.set('y', String(Math.round(year))); params.set('x', String(uniforms.uExag.value));
+    params.set('g', slug); params.set('s', ids[scenario]); params.set('y', String(Math.round(year))); params.set('x', String(exag));
     history.replaceState(null, '', `?${params}`);
   };
   const apply = () => {
-    thicknessAt(b, scenario, year, thick);
-    for (let k = 0; k < n; k++) surf.array[k] = b.bed[k] + (thick[k] >= ICE_MIN_M ? thick[k] : 0);
-    surf.needsUpdate = true;
+    view.setState({ year, scenario });
     const s = meta.scenarios[scenario], v = s.volumeLeft, yi = Math.round(year) - y0;
     yearOut.textContent = yearIn.value = String(Math.round(year));
     sspBtns.forEach((btn, k) => btn.setAttribute('aria-pressed', String(k === scenario)));
@@ -192,9 +217,19 @@ async function main() {
   });
   yearIn.addEventListener('input', () => { if (playing) stop(); year = +yearIn.value; apply(); syncUrl(); });
   sspBtns.forEach((btn, k) => btn.addEventListener('click', () => { scenario = k; apply(); if (!playing) syncUrl(); }));
-  const setExag = (x) => { uniforms.uExag.value = x; exagIn.value = String(x); exagOut.textContent = String(x); if (!moved) frame(); dirty = true; };
-  exagIn.addEventListener('input', () => { setExag(+exagIn.value); syncUrl(); });
-  setExag(uniforms.uExag.value);
+  // Heights follow the slider at once; shadows are re-baked for the new heights once it rests.
+  let rebake = 0;
+  const setExag = (x, bake) => {
+    exag = x; exagIn.value = String(x); exagOut.textContent = String(x);
+    if (bake) view.setExag(x); else view.setExagFast(x);
+    if (!moved) frame();
+    dirty = true;
+  };
+  exagIn.addEventListener('input', () => {
+    setExag(+exagIn.value, false); syncUrl();
+    clearTimeout(rebake); rebake = setTimeout(() => setExag(exag, true), 250);
+  });
+  setExag(exag, false);
   apply();
 
   // Ten years a second; play stops at the end.
@@ -204,10 +239,15 @@ async function main() {
       if (year >= y1) stop();
     }
     if (controls.update()) dirty = true;
-    if (dirty) { renderer.render(scene, camera); dirty = false; }
+    if (dirty) { renderer.render(view.scene, camera); dirty = false; }
   });
   // For scripted captures (tests, clips): exact years without real-time playback.
-  window.glacierFutures = { meta, setYear: (y) => { year = y; apply(); }, setScenario: (k) => { scenario = k; apply(); }, get year() { return year; }, get scenario() { return ids[scenario]; }, render: () => renderer.render(scene, camera) };
+  window.glacierFutures = {
+    meta, grid: { nx: grid.nx, ny: grid.ny, cellM: grid.cellM, detail: !!grid.detail },
+    setYear: (y) => { year = y; apply(); }, setScenario: (k) => { scenario = k; apply(); },
+    setExag: (x) => setExag(x, true), get bakeMs() { return view.bakeMs; },
+    get year() { return year; }, get scenario() { return ids[scenario]; }, render: () => renderer.render(view.scene, camera),
+  };
 }
 
 if (typeof document !== 'undefined' && document.querySelector('.gf-stage')) main().catch((e) => {
