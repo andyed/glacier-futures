@@ -36,7 +36,11 @@ for (const g of index) {
       assert.equal(s.models, meta.models.length);
     }
     const end = meta.scenarios.map((s) => s.volumeLeft.median[years - 1]);
-    assert.ok(end[0] > end[1] && end[1] > end[2], `${end}`);
+    // Strictly ordered while ice is left; two scenarios may tie only once both have lost it all
+    // (Grinnell is gone by 2100 under both SSP2-4.5 and SSP5-8.5, as OGGM's published runs agree).
+    const gone = (v) => v < 0.001;
+    for (let i = 0; i < 2; i++) assert.ok(end[i] > end[i + 1] || (gone(end[i]) && gone(end[i + 1])), `${end}`);
+    assert.ok(end[0] > end[2], `${end}`);
   });
 
   test(`${g.slug}: the mapped ice thins from the first keyframe to the last`, () => {
