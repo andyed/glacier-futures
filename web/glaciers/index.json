@@ -24,6 +24,12 @@
   "checked": true
  },
  {
+  "slug": "longyearbreen",
+  "name": "Longyearbreen",
+  "rgi": "RGI60-07.01107",
+  "checked": true
+ },
+ {
   "slug": "mendenhall",
   "name": "Mendenhall Glacier",
   "rgi": "RGI60-01.00709",
