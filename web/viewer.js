@@ -1,11 +1,15 @@
 // Glacier futures viewer: one glacier's bundle (pipeline/bake.py, plus the finer
 // drawing grid from pipeline/detail.py when there is one) as a lit 3D block
 // whose ice follows the chosen year and emissions scenario (scene.js).
-// Bundle format: web/glaciers/<slug>/meta.json and detail.json.
+// Bundle format: web/glaciers/<slug>/meta.json and detail.json; each raster file is
+// decoded through the muriel.heightfield/2 header those files carry under
+// "heightfields" (muriel/geo_heightfield.mjs, pinned in index.html's import map at
+// the commit pyproject.toml pins for the pipeline).
 //
 // URL: ?g=<slug>&s=<ssp126|ssp245|ssp585>&y=<year>&x=<exaggeration>
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { decodeHeightfield, decodeTable, rawView } from 'muriel/geo_heightfield.mjs';
 import { buildScene } from './scene.js';
 
 const $ = (s) => document.querySelector(s);
@@ -16,14 +20,15 @@ const VIEW = { az: THREE.MathUtils.degToRad(-8), el: THREE.MathUtils.degToRad(30
 export async function loadBundle(base) {
   const meta = await (await fetch(`${base}/meta.json`)).json();
   const [bedBuf, iceBuf] = await Promise.all(['bed.i16', 'ice.u8'].map(async (f) => (await fetch(`${base}/${f}`)).arrayBuffer()));
-  const { nx, ny, years, step, scenarios } = meta;
+  const { years, step, scenarios } = meta, H = meta.heightfields;
+  if (!H) throw new Error(`${base}/meta.json has no heightfield headers; run pipeline/heightfields.py`);
   const frames = (years[1] - years[0]) / step + 1;
-  const bed = new Int16Array(bedBuf), ice = new Uint8Array(iceBuf);
-  if (bed.length !== nx * ny) throw new Error(`bed.i16: ${bed.length} values, expected ${nx * ny}`);
-  if (ice.length !== scenarios.length * frames * nx * ny) throw new Error(`ice.u8: ${ice.length} values, expected ${scenarios.length * frames * nx * ny}`);
-  // Decode table: thickness = (v / 255)^2 * iceMaxM.
-  const decode = new Float32Array(256);
-  for (let v = 0; v < 256; v++) decode[v] = (v / 255) ** 2 * meta.iceMaxM;
+  if (H['ice.u8'].bands !== scenarios.length * frames) throw new Error(`ice.u8 header has ${H['ice.u8'].bands} bands, expected ${scenarios.length * frames}`);
+  // muriel checks each file's byte count against its header and throws on a mismatch.
+  const bed = decodeHeightfield(H['bed.i16'], bedBuf).data;   // metres
+  // Ice stays as raw codes (every scenario x keyframe band) with the lookup table
+  // beside them, so a frame is decoded only when it is drawn.
+  const ice = rawView(H['ice.u8'], iceBuf), decode = decodeTable(H['ice.u8']);
   return { meta, bed, ice, frames, decode };
 }
 
@@ -48,11 +53,9 @@ export async function loadGrid(base, b) {
   if (res?.ok) {
     const d = await res.json();
     if (['rgi', 'nx', 'ny', 'dxM', 'x0', 'y0'].every((k) => d.of?.[k] === meta[k])) {
-      const [s, t] = await Promise.all(['surface.u16', 'thick.u16'].map(async (f) => new Uint16Array(await (await fetch(`${base}/${f}`)).arrayBuffer())));
-      const n = d.nx * d.ny;
-      if (s.length !== n || t.length !== n) throw new Error(`detail grid: expected ${n} values per file`);
-      const surface = new Float32Array(n), thick = new Float32Array(n);
-      for (let k = 0; k < n; k++) { surface[k] = s[k] / 10 + d.surfaceOffsetM; thick[k] = t[k] / 10; }
+      if (!d.heightfields) throw new Error(`${base}/detail.json has no heightfield headers; run pipeline/heightfields.py`);
+      const [surface, thick] = await Promise.all(['surface.u16', 'thick.u16'].map(async (f) =>
+        decodeHeightfield(d.heightfields[f], await (await fetch(`${base}/${f}`)).arrayBuffer()).data));
       return { nx: d.nx, ny: d.ny, cellM: d.cellM, surface, thick, detail: d };
     }
     console.warn('detail.json was made for another bake of this glacier; drawing OGGM\'s grid');
