@@ -836,5 +836,107 @@
   {
    "text": "Terrain: Copernicus DEM GLO-90. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
   }
- ]
+ ],
+ "heightfields": {
+  "bed.i16": {
+   "format": "muriel.heightfield/2",
+   "nx": 111,
+   "ny": 130,
+   "bands": 1,
+   "nodata": null,
+   "transform": {
+    "x0": 431957.0944938266,
+    "y0": 5190395.289187853,
+    "dx": 91.0,
+    "dy": 91.0
+   },
+   "registration": "point",
+   "crs": "+proj=utm +zone=59 +south +datum=WGS84 +units=m +no_defs",
+   "unit": "m",
+   "dtype": "int16le",
+   "transfer": "linear",
+   "scale": 1,
+   "offset": 0,
+   "provenance": "inferred",
+   "source": "OGGM 1.6.3 glacier directory terrain minus its inverted ice thickness, RGI60-18.02397"
+  },
+  "ice.u8": {
+   "format": "muriel.heightfield/2",
+   "nx": 111,
+   "ny": 130,
+   "bands": 123,
+   "nodata": null,
+   "transform": {
+    "x0": 431957.0944938266,
+    "y0": 5190395.289187853,
+    "dx": 91.0,
+    "dy": 91.0
+   },
+   "registration": "point",
+   "crs": "+proj=utm +zone=59 +south +datum=WGS84 +units=m +no_defs",
+   "unit": "m",
+   "dtype": "uint8",
+   "transfer": "square",
+   "scale": 262.88,
+   "offset": 0,
+   "axes": [
+    {
+     "name": "scenario",
+     "values": [
+      "ssp126",
+      "ssp245",
+      "ssp585"
+     ]
+    },
+    {
+     "name": "year",
+     "values": [
+      2020,
+      2022,
+      2024,
+      2026,
+      2028,
+      2030,
+      2032,
+      2034,
+      2036,
+      2038,
+      2040,
+      2042,
+      2044,
+      2046,
+      2048,
+      2050,
+      2052,
+      2054,
+      2056,
+      2058,
+      2060,
+      2062,
+      2064,
+      2066,
+      2068,
+      2070,
+      2072,
+      2074,
+      2076,
+      2078,
+      2080,
+      2082,
+      2084,
+      2086,
+      2088,
+      2090,
+      2092,
+      2094,
+      2096,
+      2098,
+      2100
+     ]
+    }
+   ],
+   "provenance": "inferred",
+   "source": "OGGM 1.6.3 simulated thickness (distribute_2d), per-cell median over the climate models, RGI60-18.02397"
+  }
+ }
 }

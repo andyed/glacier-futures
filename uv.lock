@@ -478,6 +478,7 @@ dependencies = [
     { name = "h5netcdf" },
     { name = "h5py" },
     { name = "matplotlib" },
+    { name = "muriel" },
     { name = "netcdf4" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -506,6 +507,7 @@ requires-dist = [
     { name = "h5netcdf" },
     { name = "h5py" },
     { name = "matplotlib" },
+    { name = "muriel", git = "https://github.com/andyed/muriel?rev=32ff75670aa6151a424011457a6a57956b336ef2" },
     { name = "netcdf4" },
     { name = "numpy" },
     { name = "oggm", specifier = "==1.6.3" },
@@ -839,6 +841,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/e0/00/b746ff0f4f70589be9eca08d37a211c3257d602e0ba95224dd0ee0577801/multidict-7.2.1-cp312-cp312-win_arm64.whl", hash = "sha256:9306e0c5595f91874e685be0a9eb743d48ba069c888eea051bec3c67c08b5b8d", size = 92629, upload-time = "2026-10-24T20:40:55.897Z" },
     { url = "https://files.pythonhosted.org/packages/9d/96/1aaad0e5df33f1f5af21775c411349c0234a6edd581ea403bc81919a6eab/multidict-7.2.1-py3-none-any.whl", hash = "sha256:08ea94663d9e7c25d14d78222f7aee906c472d4837766bec62477c38f6e419dc", size = 28145, upload-time = "2026-10-24T20:40:59.159Z" },
 ]
+
+[[package]]
+name = "muriel"
+version = "0.15.0"
+source = { git = "https://github.com/andyed/muriel?rev=32ff75670aa6151a424011457a6a57956b336ef2#32ff75670aa6151a424011457a6a57956b336ef2" }
 
 [[package]]
 name = "ndindex"

@@ -30,5 +30,52 @@
    "text": "Consensus ice thickness of Farinotti et al. 2019 (Nature Geoscience 12, 168-173), an ensemble of up to five inversion models, as OGGM hosts it for this glacier",
    "doi": "10.1038/s41561-019-0300-3"
   }
- ]
+ ],
+ "heightfields": {
+  "surface.u16": {
+   "format": "muriel.heightfield/2",
+   "nx": 551,
+   "ny": 666,
+   "bands": 1,
+   "nodata": null,
+   "transform": {
+    "x0": 521549.94661025674,
+    "y0": 6495732.119865757,
+    "dx": 31.2,
+    "dy": 31.2
+   },
+   "registration": "point",
+   "crs": "+proj=utm +zone=8 +datum=WGS84 +units=m +no_defs",
+   "unit": "m",
+   "dtype": "uint16le",
+   "transfer": "linear",
+   "scale": 0.1,
+   "offset": 8,
+   "datum": "EGM2008",
+   "provenance": "measured",
+   "source": "Copernicus DEM GLO-30 (Copernicus_DSM_COG_10_N58_00_W135_00_DEM)"
+  },
+  "thick.u16": {
+   "format": "muriel.heightfield/2",
+   "nx": 551,
+   "ny": 666,
+   "bands": 1,
+   "nodata": null,
+   "transform": {
+    "x0": 521549.94661025674,
+    "y0": 6495732.119865757,
+    "dx": 31.2,
+    "dy": 31.2
+   },
+   "registration": "point",
+   "crs": "+proj=utm +zone=8 +datum=WGS84 +units=m +no_defs",
+   "unit": "m",
+   "dtype": "uint16le",
+   "transfer": "linear",
+   "scale": 0.1,
+   "offset": 0,
+   "provenance": "inferred",
+   "source": "https://cluster.klima.uni-bremen.de/~fmaussion/icevol/composite/RGI60-01/RGI60-01.00709_thickness.tif"
+  }
+ }
 }

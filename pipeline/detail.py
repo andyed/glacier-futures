@@ -26,12 +26,14 @@ Output, web/glaciers/<slug>/:
   detail.json   grid (nx, ny, cellM, factor) tied to meta.json, encoding, sources, credits
   surface.u16   decimetres above surfaceOffsetM, row 0 = north
   thick.u16     decimetres
+  (detail.json carries a muriel.heightfield/2 header for each: pipeline/heightfields.py)
 Downloads go to data/detail/ (ignored by git).
 """
 import argparse
 import json
 import math
 import os
+import sys
 import urllib.request
 
 import numpy as np
@@ -39,6 +41,9 @@ import rasterio
 from pyproj import CRS, Transformer
 from rasterio.transform import Affine
 from rasterio.warp import Resampling, reproject
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I leaves the script's folder off sys.path
+from heightfields import check_file, detail_headers
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 CACHE = os.path.join(ROOT, 'data', 'detail')
@@ -171,7 +176,10 @@ def main():
                     'thickness': CONSENSUS.format(reg=reg, rgi=rgi)},
         'credits': CREDITS,
     }
-    with open(os.path.join(dest, 'detail.json'), 'w') as f:
+    detail['heightfields'] = detail_headers(meta, detail)
+    check_file(os.path.join(dest, 'surface.u16'), detail['heightfields']['surface.u16'], surface)
+    check_file(os.path.join(dest, 'thick.u16'), detail['heightfields']['thick.u16'], thick)
+    with open(os.path.join(dest, 'detail.json'), 'w', newline='\n') as f:   # same bytes on Windows
         json.dump(detail, f, indent=1)
     size = sum(os.path.getsize(os.path.join(dest, x)) for x in ('surface.u16', 'thick.u16')) / 1e6
     print(f'wrote web/glaciers/{a.slug}/detail.json + surface.u16 + thick.u16 ({size:.1f} MB); '

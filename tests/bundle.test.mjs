@@ -26,6 +26,26 @@ for (const g of index) {
     assert.ok(meta.iceMaxM > 0 && meta.iceMaxM < 2000, `iceMaxM ${meta.iceMaxM}`);
   });
 
+  test(`${g.slug}: every raster file has a muriel.heightfield/2 header that matches it`, () => {
+    const d = JSON.parse(fs.readFileSync(new URL('detail.json', dir)));
+    const headers = { ...meta.heightfields, ...d.heightfields };
+    assert.deepEqual(Object.keys(headers).sort(), ['bed.i16', 'ice.u8', 'surface.u16', 'thick.u16']);
+    const bytesPer = { int16le: 2, uint16le: 2, uint8: 1 };
+    for (const [file, h] of Object.entries(headers)) {
+      assert.equal(h.format, 'muriel.heightfield/2', file);
+      assert.equal(h.registration, 'point', file);
+      assert.deepEqual([h.transform.x0, h.transform.y0], [meta.x0, meta.y0], `${file} shares the OGGM origin`);
+      assert.equal(fs.statSync(new URL(file, dir)).size, h.nx * h.ny * h.bands * bytesPer[h.dtype], file);
+    }
+    const ice = headers['ice.u8'];
+    assert.equal(ice.transfer, 'square');
+    assert.equal(ice.scale, meta.iceMaxM);
+    assert.deepEqual(ice.axes[0].values, meta.scenarios.map((s) => s.id));
+    assert.deepEqual(ice.axes[1].values, Array.from({ length: frames }, (_, i) => meta.years[0] + i * meta.step));
+    assert.equal(headers['surface.u16'].offset, d.surfaceOffsetM);
+    assert.equal(headers['surface.u16'].transform.dx, d.cellM);
+  });
+
   test(`${g.slug}: volume left starts at 1, falls, and orders low > middle > high by ${meta.years[1]}`, () => {
     for (const s of meta.scenarios) {
       const v = s.volumeLeft;

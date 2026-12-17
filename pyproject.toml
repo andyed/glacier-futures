@@ -11,6 +11,8 @@ dependencies = [
   "scipy", "pandas", "geopandas", "shapely", "rasterio", "pyproj",
   "matplotlib", "tables",
   "fsspec", "aiohttp", "requests", "numpy",
+  # Bundle raster headers (muriel.heightfield/2). Same commit as web/index.html's import map.
+  "muriel @ git+https://github.com/andyed/muriel@32ff75670aa6151a424011457a6a57956b336ef2",
 ]
 
 [tool.uv]

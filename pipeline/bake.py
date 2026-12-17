@@ -12,7 +12,8 @@ covers works:
     models' median and range per scenario and year
 
 Output, web/glaciers/<slug>/:
-  meta.json   grid, years, scenarios, volume left, models, credits, encoding
+  meta.json   grid, years, scenarios, volume left, models, credits, encoding, and a
+              muriel.heightfield/2 header per raster file (pipeline/heightfields.py)
   bed.i16     Int16 metres, ny x nx, row 0 = north
   ice.u8      Uint8 [scenario][keyframe][row][col], one keyframe every --step years;
               thickness = (v / 255)^2 * iceMaxM (the viewer interpolates between keyframes)
@@ -22,10 +23,14 @@ import argparse
 import glob
 import json
 import os
+import sys
 
 import numpy as np
 import pandas as pd
 import xarray as xr
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I leaves the script's folder off sys.path
+from heightfields import bundle_headers, check_file
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SCENARIOS = [('ssp126', 'Low', 'SSP1-2.6'), ('ssp245', 'Middle', 'SSP2-4.5'), ('ssp585', 'High', 'SSP5-8.5')]
@@ -60,7 +65,7 @@ def read_json(path):
 
 
 def write_json(obj, path):
-    with open(path, 'w') as f:
+    with open(path, 'w', newline='\n') as f:   # same bytes on Windows
         json.dump(obj, f, indent=1)
 
 
@@ -124,8 +129,9 @@ def main():
     if info['dy'] > 0:
         raise SystemExit('expected an upper-left origin grid')
 
-    ice_max = float(ice.max())
-    code = np.round(np.sqrt(ice / ice_max) * 255).astype(np.uint8)
+    # Encode with the value meta.json records, so the header (scale = iceMaxM) is the encoding exactly.
+    ice_max = round(float(ice.max()), 2)
+    code = np.round(np.minimum(np.sqrt(ice / ice_max), 1) * 255).astype(np.uint8)
     dest = os.path.join(ROOT, 'web', 'glaciers', a.slug)
     os.makedirs(dest, exist_ok=True)
     np.round(bed).astype('<i2').tofile(os.path.join(dest, 'bed.i16'))
@@ -136,7 +142,7 @@ def main():
         'name': a.name or info['name'], 'region': a.region, 'rgi': a.rgi,
         'nx': int(bed.shape[1]), 'ny': int(bed.shape[0]), 'dxM': abs(info['dx']),
         'x0': info['x0'] + c0 * info['dx'], 'y0': info['y0'] + r0 * info['dy'], 'proj4': info['proj4'],
-        'years': [int(years[0]), int(years[-1])], 'step': a.step, 'iceMaxM': round(ice_max, 2),
+        'years': [int(years[0]), int(years[-1])], 'step': a.step, 'iceMaxM': ice_max,
         'encoding': 'bed.i16: Int16 metres [row][col]; ice.u8: Uint8 [scenario][keyframe][row][col], '
                     'one keyframe every `step` years, '
                     'thickness = (v / 255)^2 * iceMaxM; row 0 = north',
@@ -145,6 +151,9 @@ def main():
             COPERNICUS if 'copernicus' in info['dem'].lower() else 'Terrain: {dem}, from OGGM\'s glacier directory; '
             'see its dem_source.txt for the licence and citation').format(**fmt)}],
     }
+    meta['heightfields'] = bundle_headers(meta)
+    check_file(os.path.join(dest, 'bed.i16'), meta['heightfields']['bed.i16'], bed)
+    check_file(os.path.join(dest, 'ice.u8'), meta['heightfields']['ice.u8'], np.minimum(ice, ice_max))
     write_json(meta, os.path.join(dest, 'meta.json'))
 
     index_path = os.path.join(ROOT, 'web', 'glaciers', 'index.json')
