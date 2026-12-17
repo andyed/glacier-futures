@@ -8,7 +8,7 @@ glacier-futures draws the OGGM glacier model's projections in 3D in a web browse
 
 It is for anyone who would rather see a projection than read a table of one: a class, a newsroom, a visitor centre.
 
-## Nine glaciers in 2100
+## Ten glaciers in 2100
 
 Share of each glacier's modelled 2020 ice left in 2100: the median of 13 climate models, with the range across them in brackets.
 
@@ -18,6 +18,7 @@ Share of each glacier's modelled 2020 ice left in 2100: the median of 13 climate
 | Franz Josef | Southern Alps, New Zealand | 78% (40–97) | 36% (15–58) | 2% (0–19) |
 | Great Aletsch | Bernese Alps, Switzerland | 35% (24–59) | 13% (8–38) | 0% (0–16) |
 | Grinnell | Glacier National Park, Montana | 0% (0–34) | 0% (0–1) | 0% (0–0) |
+| Longyearbreen | Longyearbyen, Svalbard | 14% (0–34) | 8% (0–21) | 0% (0–11) |
 | Mendenhall | Juneau Icefield, Alaska | 33% (21–46) | 21% (12–35) | 13% (3–24) |
 | Mer de Glace | Mont Blanc massif, France | 59% (38–78) | 27% (14–58) | 0% (0–22) |
 | Pasterze | Hohe Tauern, Austria | 14% (5–49) | 2% (1–19) | 0% (0–1) |
