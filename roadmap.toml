@@ -38,7 +38,7 @@ phase = "publish"
 visibility = "public"
 asked = "Andy, 2026-12-10: ok, lets make an open source project that references the rest and does this. Then: MIT fine, plan this out as an accompaniment to the ice melt game and strategize"
 spec = "docs/strategy.md"
-notes = "The viewer, pipeline, check and Mendenhall bundle exist (0c03f80). Andy, 2026-12-10: push it to github, private repo until i review. So it is private at andyed/glacier-futures; making it public is his call after review. Pushes stay outside 10am-3pm PT on weekdays."
+notes = "The viewer, pipeline, check and Mendenhall bundle exist (0c03f80). Andy, 2026-12-10: push it to github, private repo until i review. It was pushed private at andyed/glacier-futures. 2026-12-17: GitHub shows the repository public (changed outside a logged session); GitHub Pages is off and there is no CITATION.cff yet, so repo and page are still open. Pushes stay outside 10am-3pm PT on weekdays."
 done_when = [
   { id = "repo", text = "The repository is public under the name Andy chose, with README, MIT licence and a CITATION.cff" },
   { id = "page", text = "GitHub Pages serves the viewer and Mendenhall loads on a phone over https" },
@@ -51,7 +51,7 @@ kind = "feature"
 phase = "reach"
 visibility = "public"
 depends_on = ["publish"]
-notes = "Candidates: Mendenhall, Aletsch, Rhone, Mer de Glace, Pasterze, Athabasca, Grinnell, Franz Josef, Perito Moreno, one tropical. A glacier is added only if check.py finds its published runs and passes. 2026-12-10: nine baked and passing (cfa372f, 59d4ccd, 0c03f80). Kilimanjaro Northern Ice Field (RGI60-16.01655) failed at 7.8 points, so the tropical slot is still open."
+notes = "Candidates: Mendenhall, Aletsch, Rhone, Mer de Glace, Pasterze, Athabasca, Grinnell, Franz Josef, Perito Moreno, one tropical. A glacier is added only if check.py finds its published runs and passes. 2026-12-10: nine baked and passing (cfa372f, 59d4ccd, 0c03f80). 2026-12-12: Longyearbreen, Svalbard added (98710fc, worst 0.03 points), ten in all. Kilimanjaro Northern Ice Field (RGI60-16.01655) failed at 7.8 points, so the tropical slot is still open."
 done_when = [
   { id = "baked", text = "Each listed glacier has a bundle whose check.py run passes at its default tolerance" },
   { id = "gallery", text = "A gallery page lists them with each one's 2100 median under the three scenarios" },
@@ -120,4 +120,24 @@ notes = "Answers the argument, not a person: grant the true premise (past retrea
 done_when = [
   { id = "sourced", text = "Every figure in the note is checked against its primary paper, and the Mendenhall stump ages against the published dating" },
   { id = "on-page", text = "The viewer has a short 'Glaciers have melted before' panel, with a dated past-retreat fact where one exists for that glacier and the global comparison for all of them" },
+]
+
+[item.muriel-geo]
+title = "Bundles and viewer built on muriel.geo: one grid format for this repo, Icemelt and muriel"
+kind = "feature"
+phase = "reach"
+visibility = "public"
+shared_with = ["snowmelt-2040"]
+asked = "Andy, 2026-12-17: it'd be nice if glacier-futures was a clean integration with muriel mapping"
+notes = """muriel.geo (muriel/geo.py + geo.mjs, MIT, zero dependencies, public at andyed/muriel) has Frame, Grid with point/area registration and measured/inferred/generated provenance, one bilinear sampler with explicit edge and nodata rules, and muriel.heightfield/1 (Int16 LE, scale/offset/sentinel in a JSON header). geo_layers adds slope, aspect, stitched contours, fill and flow.
+
+Gap found 2026-12-17: this repo has four hand-described encodings, each decoded by hand in web/viewer.js with no nodata rule: bed.i16 (Int16 m), ice.u8 (Uint8 frames, thickness = (v/255)^2 * iceMaxM), surface.u16 (Uint16 dm above surfaceOffsetM), thick.u16 (Uint16 dm). muriel.heightfield/1 covers only the first. Proposed order:
+1. muriel: heightfield/2 adds dtype uint8/uint16, a 'square' transfer for ice.u8, and a band axis (scenario x keyframe), with /1 still readable. Muriel owns the format; this repo pins a muriel commit.
+2. pipeline: bake.py and detail.py write each file's header through muriel.geo (meta.json's x0/y0 are the north-west cell centre, so registration 'point'; crs is the proj4 string; provenance: bed and ice 'inferred' (OGGM), surface 'measured' (GLO-30)).
+3. web: import geo.mjs from jsDelivr at the same pinned muriel commit in the import map (no build step); viewer.js decodes through decodeHeightfield; bytes stay identical, so check.py and the README numbers do not move.
+4. Icemelt's bake-closeup-from-glacier-futures.mjs reads the same headers, which settles icemelt-adapter#format-stable."""
+done_when = [
+  { id = "headers", text = "Every bundle file has a muriel.heightfield header and decodes through muriel.geo in both pipeline and viewer" },
+  { id = "same-bytes", text = "Rebaked bundles are byte-identical to today's (or the diff is explained), and check.py still passes for all ten" },
+  { id = "pinned", text = "The pipeline and the import map pin the same muriel commit" },
 ]
